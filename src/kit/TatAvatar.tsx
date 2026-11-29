@@ -105,7 +105,8 @@ const SIDE = 100; // gap between the cutout box and the frame edge
 // pillsLeft (legacy, wide layouts with her at the right edge) = words left without flipping.
 // color is ignored by the pills (they never take the accent color); kept so existing videos compile.
 // dir = folder of the emotion photos (staticFile path, another host preset, e.g. "v21/avatar"); fit = per-photo scale for that set.
-export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>>; drawing?: (emotion: Emotion) => string }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT, drawing }) => {
+// outline = sticker outline of the cutout in this color (white "#fff" in relay reels, like StickerCover), outlineW = its width px at scale 1.
+export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>>; drawing?: (emotion: Emotion) => string; outline?: string; outlineW?: number }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT, drawing, outline, outlineW = 6 }) => {
   const w = AVATAR.w * scale;
   const h = AVATAR.h * scale;
   const posX = (s: Stance) => (s === "right" ? SIDE + w / 2 : s === "left" ? frameW - SIDE - w / 2 : frameW / 2);
@@ -134,6 +135,9 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
   const breathe = Math.sin(frame / 45) * 0.008;
   const sway = Math.sin(frame / 70) * 1.2;
   const nod = nodAt(frame, words);
+  // sticker outline: the cutout's silhouette dilated by 4 chained hard drop-shadows, plus a soft shadow under it
+  const ow = Math.max(2, outlineW * scale);
+  const sticker = outline ? `${[`${ow}px 0`, `-${ow}px 0`, `0 ${ow}px`, `0 -${ow}px`].map((d) => `drop-shadow(${d} 0 ${outline})`).join(" ")} drop-shadow(0 ${18 * scale}px ${26 * scale}px rgba(20, 10, 40, 0.16))` : undefined;
   return (
     <>
       <div
@@ -146,6 +150,7 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
           transformOrigin: "50% 100%",
           opacity: vis,
           transform: `translateY(${(1 - enter) * h - nod * 7 * scale}px) rotate(${(sway + nod * 0.8) * Math.sign(flip || 1)}deg) scaleX(${flip})`,
+          filter: sticker,
         }}
       >
         {drawing && keys[idx] ? (
