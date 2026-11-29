@@ -237,6 +237,17 @@ export const ALICJA: HostPreset = {
     },
     scenePad: [4, 14],
     drift: 0.02,
+    // relay reels: she floats up out of blur; leaves into blur
+    host: {
+      enter: (frame, at) => {
+        const t = springAt(frame, at, SPR);
+        return { opacity: Math.min(1, t * 1.3), transform: `translateY(${(1 - t) * 90}px)`, filter: t < 0.98 ? `blur(${Math.max(0, (1 - t) * 14)}px)` : undefined };
+      },
+      exit: (frame, at) => {
+        const o = ease.inOut(progress(frame, at, at + 16));
+        return { opacity: 1 - o, transform: `translateY(${o * 30}px)`, filter: o > 0 ? `blur(${o * 14}px)` : undefined };
+      },
+    },
   },
   Title,
   Bg,

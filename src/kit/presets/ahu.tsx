@@ -183,6 +183,11 @@ export const AHU: HostPreset = {
     },
     scenePad: [0, 4],
     drift: 0,
+    // relay reels: she rises from under the frame edge (the edge is her mask), snappy; drops away in 10 frames
+    host: {
+      enter: (frame, at) => ({ transform: `translateY(${(1 - Math.min(1, springAt(frame, at, SPR))) * 640}px)` }),
+      exit: (frame, at) => ({ transform: `translateY(${ease.in(progress(frame, at, at + 10)) * 640}px)` }),
+    },
   },
   Title,
   Bg,

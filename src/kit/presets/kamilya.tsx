@@ -201,6 +201,17 @@ export const KAMILYA: HostPreset = {
     },
     scenePad: [12, 12],
     drift: 0.045,
+    // relay reels: a slow dissolve in (36 frames, settles from 1.03 out of a light blur); dissolves away in 24
+    host: {
+      enter: (frame, at) => {
+        const t = ease.inOut(progress(frame, at - 6, at + 30));
+        return { opacity: t, transform: `scale(${1.03 - 0.03 * t})`, filter: t < 1 ? `blur(${(1 - t) * 8}px)` : undefined };
+      },
+      exit: (frame, at) => {
+        const o = ease.inOut(progress(frame, at, at + 24));
+        return { opacity: 1 - o, filter: o > 0 ? `blur(${o * 6}px)` : undefined };
+      },
+    },
   },
   Title,
   Bg,

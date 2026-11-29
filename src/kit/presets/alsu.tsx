@@ -111,12 +111,12 @@ export const RoundBadge: React.FC<{ frame: number; at: number; out?: number; big
 /** Quiz: a question card (a sticker word + a small lead) and answer buttons that pop in; at `judge` the correct answer
  *  fills with the vivid color and gets a ✓, a wrong one shakes, turns red and gets a ✕. */
 export type QuizOption = { text: string; at: number; correct?: boolean; judge?: number };
-export const QuizCard: React.FC<{ frame: number; at: number; out?: number; pal: Palette; question: string; lead?: string; options: QuizOption[]; y: number; w?: number }> = ({ frame, at, out, pal, question, lead, options, y, w = 820 }) => {
+export const QuizCard: React.FC<{ frame: number; at: number; out?: number; pal: Palette; question: string; lead?: string; options: QuizOption[]; y: number; w?: number; qSize?: number }> = ({ frame, at, out, pal, question, lead, options, y, w = 820, qSize = 120 }) => {
   const card = popT(frame, at, out);
   return (
     <div style={{ position: "absolute", left: 540 - w / 2, width: w, top: y, opacity: card.o }}>
       <div style={{ transform: `rotate(-2deg) scale(${card.s})`, background: "#fff", borderRadius: 48, border: `6px solid ${INK_ALSU}`, boxShadow: `12px 14px 0 ${INK_ALSU}`, padding: "50px 40px 44px", textAlign: "center" }}>
-        <div style={{ fontFamily: TATAR.test(question) ? MONT : MONO, fontWeight: TATAR.test(question) ? 900 : 400, fontSize: 120, lineHeight: 1, letterSpacing: "-0.02em", ...grad(`linear-gradient(180deg, ${pal.vivid}, ${pal.main})`) }}>{question}</div>
+        <div style={{ fontFamily: TATAR.test(question) ? MONT : MONO, fontWeight: TATAR.test(question) ? 900 : 400, fontSize: qSize, lineHeight: 1, letterSpacing: "-0.02em", ...grad(`linear-gradient(180deg, ${pal.vivid}, ${pal.main})`) }}>{question}</div>
         {lead && <div style={{ fontFamily: INTER, fontWeight: 500, fontSize: 44, color: "#6C7590", marginTop: 14 }}>{lead}</div>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 30, marginTop: 46, alignItems: "center" }}>
@@ -209,6 +209,17 @@ export const ALSU: HostPreset = {
     },
     scenePad: [0, 10],
     drift: 0,
+    // relay reels: she pops up from below with a bounce and a tilt (overshoot stays under TatAvatar's 40 px sink); drops away
+    host: {
+      enter: (frame, at) => {
+        const t = springAt(frame, at, SPR);
+        return { opacity: Math.min(1, t * 3), transform: `translateY(${(1 - t) * 360}px) rotate(${(1 - Math.min(t, 1)) * -9}deg)` };
+      },
+      exit: (frame, at) => {
+        const o = ease.in(progress(frame, at, at + 10));
+        return { transform: `translateY(${o * 620}px) rotate(${o * 7}deg)` };
+      },
+    },
   },
   Title,
   Bg,

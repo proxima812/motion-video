@@ -55,6 +55,9 @@ export type HostPreset = {
     scenePad: readonly [number, number];
     /** slow push-in over each scene (0 = none) */
     drift: number;
+    /** the host herself coming into / leaving the frame (relay reels, src/kit/relay.tsx): style of a full-frame wrapper
+     *  around her TatAvatar, transform origin = her bottom center */
+    host?: { enter: (frame: number, at: number) => React.CSSProperties; exit: (frame: number, at: number) => React.CSSProperties };
   };
   /** kinetic heading in the host's manner */
   Title: React.FC<TitleProps>;
