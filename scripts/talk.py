@@ -1,7 +1,8 @@
 # Voice for the @the_tatarverse "talk" series (voice message + dialog of Ahu and Alicja).
 # video/N-*/субтитры.txt: one line per reply, "who: [tags] text", who = ahu | alicja | man | kamilya | alsu (quad series).
 #   python3 scripts/talk.py N gen [3 5]   - Eleven v4 with timestamps -> public/vN/vo/raw/l<i>.mp3 + .json (all lines or the listed)
-#   python3 scripts/talk.py N build [tempo] - trim silence (+ tempo), "voice message" filter on man lines,
+#   python3 scripts/talk.py N build [tempo] - trim silence (+ tempo: one value, or per host "ahu=1.06,alsu=1.08", others 1.0),
+#                                            "voice message" filter on man lines,
 #                                            lay lines out with dialog gaps -> src/vN/lines.ts (LINES: from, dur, who, words)
 # Gaps: 14 frames between replies, 24 around the voice message; a line "gap: <frames>" in субтитры.txt overrides the next gap.
 import base64, glob, json, os, re, subprocess, sys, urllib.request
@@ -40,6 +41,9 @@ if cmd == "gen":
 
 if cmd == "build":
     tempo = sys.argv[3] if len(sys.argv) > 3 else "1.0"
+    if "=" in tempo:  # per host: every line gets its host's tempo
+        per = dict(kv.split("=") for kv in tempo.split(","))
+        tempo = ",".join(per.get(who, "1.0") for who, _ in lines)
     subprocess.run([sys.executable, os.path.join(root, "scripts/trim-vo.py"), N, tempo], check=True, cwd=root)
     for i, (who, _) in enumerate(lines, 1):
         if who != "man": continue
