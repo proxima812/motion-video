@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowRight, Bell, Building2, Check, Flame, Globe, Handshake, Heart, Landmark, Laugh, MessageCircle, Play, Share2, Sparkles, Users } from "lucide-react";
-import { AbsoluteFill, staticFile } from "remotion";
+import { AbsoluteFill, Img, staticFile } from "remotion";
 import { TactileButton, TactileGlassWord, TactilePromptInput, TactileSwitch, TactileTabs } from "tactile-glass-ui";
 import { AchievementPop } from "@/components/remocn/achievement-pop";
 import { ContributionHeatmap } from "@/components/remocn/contribution-heatmap";
@@ -59,6 +59,7 @@ import { CheckCircle, DbIcon, Verdict, Wordmark } from "./own/icons";
 import { GlassPlate, PLATE } from "./own/glass";
 import { DotGrid, InterScope, PowerOff, Pointer, Punch, ScaleFill, WebScale } from "./own/fx";
 import { PRESETS, PRESET_IDS } from "../kit/presets";
+import { DealSheet, EmojiShot, GlassTitle, OldFilm, OrbitCaption, OrbitRing, SkyBg, type OrbitItem } from "./own/posts";
 
 // Every component of the catalog with a demo. Pick one in Studio: Playground -> props -> name.
 // Groups: own = our components (src/catalog/own, being restyled to src/kit/design.ts),
@@ -124,6 +125,14 @@ const DUO_TURNS: Turn[] = [
   { from: 300, who: 0 },
 ];
 const duoWords = (who: 0 | 1) => SPOKEN.filter((w) => (w.f >= 150 && w.f < 300 ? 1 : 0) === who);
+
+// demo items of the orbit rings
+const RING_PEOPLE: OrbitItem[] = [
+  ...["cat", "chimp", "official", "selfie", "shrek"].map((n) => ({ src: staticFile(`outro/${n}.jpg`) })),
+  { src: staticFile("tatarverse/avatar/portrait-green.png"), bg: "#CDEBDD" },
+  { emoji: "🦊", bg: "#FFE3C7" },
+];
+const RING_THINGS: OrbitItem[] = ["🪗", "🌷", "🐎", "🥟", "🫖", "🏹", "📖"].map((emoji) => ({ emoji }));
 
 export const ENTRIES: Entry[] = [
   /* ───────── the design system itself ───────── */
@@ -569,6 +578,63 @@ export const ENTRIES: Entry[] = [
       <ScaleFill k={1.42} y={-60}>
         <ChatGpt textScale={2} greeting="Чем помочь" placeholder="Спросите что-нибудь" prompt="сделай Uber для котов" accentColor={ACCENT} />
       </ScaleFill>
+    ),
+  },
+
+  /* ───────── ad-style graphics (posts.design refs, catalog/own/posts) ───────── */
+  {
+    id: "glass-title",
+    group: "own",
+    use: "Огромное слово на белом, цветные матовые стекла с зерном выезжают из углов и размывают буквы под собой: запуск, название, обложка темы.",
+    source: "posts.design Ramp Glass → catalog/own/posts",
+    frames: 300,
+    bg: "none",
+    render: (f) => <GlassTitle frame={f} text="Татар" sub="tatarverse.cc" />,
+  },
+  {
+    id: "orbit-ring",
+    group: "own",
+    use: "Кольцо аватарок вращается вокруг фразы с глубиной резкости (дальние и ближние мягкие): сообщество, друзья, «зови своих».",
+    source: "posts.design fomo referrals → catalog/own/posts",
+    frames: 360,
+    bg: "none",
+    render: (f) => (
+      <>
+        <SkyBg />
+        <OrbitRing frame={f} items={RING_PEOPLE} center={<OrbitCaption>зови своих</OrbitCaption>} />
+      </>
+    ),
+  },
+  {
+    id: "orbit-objects",
+    group: "own",
+    use: "Лого/слово в центре, вокруг по наклонной орбите плывут предметы (эмодзи или вырезки): темы вокруг идеи, «все, что внутри».",
+    source: "posts.design OpenAI GPT-6.2 → catalog/own/posts",
+    frames: 360,
+    bg: "white",
+    render: (f) => <OrbitRing frame={f} kind="object" items={RING_THINGS} tilt={1.3} radius={360} size={190} speed={7} dof={9} center={<Img src={staticFile("tatarverse/logo.svg")} style={{ width: 230 }} />} />,
+  },
+  {
+    id: "deal-sheet",
+    group: "own",
+    use: "Карточка товара как в приложении: карусель фото с точками, снизу выезжает шторка, цена считается вниз от старой, старая зачеркивается, бейдж скидки и кнопка.",
+    source: "posts.design Grok Black Friday → catalog/own/posts",
+    frames: 360,
+    bg: "none",
+    render: (f) => <DealSheet frame={f} slides={["🪗", "🫖", "🥟"].map((e) => <EmojiShot key={e} emoji={e} />)} title="Гармонь тальянка" price={4900} was={9800} cta="В корзину" accent={ACCENT} />,
+  },
+  {
+    id: "old-film",
+    group: "own",
+    use: "Обертка «кинопленка 1910-х»: сепия, мерцание, дрожание кадра, живое зерно, пыль и царапины, виньетка. Воспоминание, история, «как раньше».",
+    source: "posts.design OpenAI 1915 World's Fair → catalog/own/posts",
+    frames: 360,
+    bg: "none",
+    render: (f) => (
+      <OldFilm frame={f}>
+        <AbsoluteFill style={{ background: "#fff" }} />
+        <OrbitRing frame={f} kind="object" items={RING_THINGS} tilt={1.3} radius={360} size={190} speed={7} dof={9} center={<Img src={staticFile("tatarverse/logo.svg")} style={{ width: 230 }} />} />
+      </OldFilm>
     ),
   },
 

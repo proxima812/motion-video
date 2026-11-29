@@ -45,6 +45,18 @@
 | `web-scale` | Обертка для web-UI (shadcn): верстка в нативном размере и масштаб — текст остается четким. Есть также ScaleFill, FrameBox, Skip. | v19 Zoom → catalog/own/fx |
 | `scale-fill` | Масштабировать полноэкранный 16:9-компонент внутри 9:16. | v17 Zoom → catalog/own/fx |
 
+## Свои: рекламная графика (src/catalog/own/posts.tsx) (5)
+
+По референсам posts.design (Ramp Glass, fomo, Grok, OpenAI), 9:16, светлые. Все берут `frame` + `at`.
+
+| name | для чего | откуда |
+|---|---|---|
+| `glass-title` | `GlassTitle`: огромное слово на белом, цветные матовые стекла с зерном выезжают из углов и размывают края букв. Запуск, название, тема. `panes` — свои стекла. | posts.design Ramp → catalog/own/posts |
+| `orbit-ring` | `OrbitRing` + `SkyBg` + `OrbitCaption`: кольцо аватарок вращается вокруг фразы, глубина резкости (ближние/дальние мягкие). Сообщество, друзья, «зови своих». | posts.design fomo → catalog/own/posts |
+| `orbit-objects` | `OrbitRing kind="object"`: лого/слово в центре, по орбите плывут предметы (эмодзи или вырезки). Темы вокруг идеи. | posts.design OpenAI → catalog/own/posts |
+| `deal-sheet` | `DealSheet` (+ `EmojiShot`): карточка товара как в приложении — карусель фото с точками, шторка снизу, цена считается вниз, старая зачеркивается, бейдж скидки, кнопка. | posts.design Grok → catalog/own/posts |
+| `old-film` | `OldFilm`: обертка «кинопленка 1910-х» — сепия, мерцание, дрожание, зерно, пыль, царапины, виньетка; `strength` 0..1. История, «как раньше». | posts.design OpenAI 1915 → catalog/own/posts |
+
 ## Свои общие (используются старыми роликами) (8)
 
 | name | для чего | откуда |
