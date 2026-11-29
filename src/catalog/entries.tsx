@@ -60,6 +60,7 @@ import { GlassPlate, PLATE } from "./own/glass";
 import { DotGrid, InterScope, PowerOff, Pointer, Punch, ScaleFill, WebScale } from "./own/fx";
 import { PRESETS, PRESET_IDS } from "../kit/presets";
 import { RotaryDial, Smear, keyed } from "./own/dial";
+import { Camera, Layer, arc, flyThrough, pedestal, pullBack, rackFocus, slowPush, truck, whip, type CamKey, type Lens } from "../kit/camera";
 import { BallSwarm, LetterSwarm, Phrases } from "./own/swarm";
 import { HaloType } from "./own/halo";
 import { CursorCards, PromptBar, WordWall } from "./own/workspace";
@@ -189,6 +190,78 @@ const CURSOR_CARDS: CursorCard[] = [
   { title: "Словарь", sub: "PDF", icon: BookOpen, tint: "#FBE7E1", who: "Камиля", color: "#B33A3A", x: 740, y: 690 },
   { title: "Песни на вечер", sub: "Плейлист", icon: Music, tint: "#EEE7FA", who: "Алия", color: "#6E33CC", x: 330, y: 1250 },
   { title: "Афиша", sub: "Notion", icon: Newspaper, tint: "#FFF3D6", who: "Ильдар", color: "#1D8F5A", x: 740, y: 1420 },
+];
+
+
+/* Camera demos: one layered set (backdrop z 5, ghost number z 2.4, subject z 1, foreground z 0.4-0.6) under every move */
+const CamBackdrop: React.FC = () => (
+  <AbsoluteFill style={{ background: `radial-gradient(1500px 1300px at 32% 38%, ${ACCENT}2A, transparent 70%), radial-gradient(1400px 1400px at 72% 66%, #E2B0072E, transparent 70%), #fff` }}>
+    <AbsoluteFill style={{ backgroundImage: `radial-gradient(${INK}30 6px, transparent 6.5px)`, backgroundSize: "140px 140px" }} />
+  </AbsoluteFill>
+);
+const CamSubject: React.FC<{ word?: string; num?: string }> = ({ word = "дорого", num = "4K" }) => (
+  <Mid gap={56}>
+    <Big size={124}>
+      Камера
+      <br />
+      <b>{word}</b>
+    </Big>
+    <StatTile label="бюджет кадра" tone={ACCENT}>{num}</StatTile>
+  </Mid>
+);
+const CamSet: React.FC<{ word?: string; num?: string; x?: number; fg?: boolean; near?: boolean }> = ({ word, num, x = 0, fg = true, near }) => (
+  <>
+    <Layer z={2.4} x={x}>
+      <Mid>
+        <div style={{ ...NUMBER, fontSize: 620, color: `${ACCENT}14`, marginTop: -620 }}>{num ?? "4K"}</div>
+      </Mid>
+    </Layer>
+    <Layer z={1} x={x}>
+      <CamSubject word={word} num={num} />
+    </Layer>
+    {fg && (
+      <>
+        <Layer z={near ? 0.32 : 0.6} x={x - (near ? 110 : 330)} y={near ? -150 : 560}>
+          <Mid><Pill icon={Sparkles} accent={ACCENT}>боке</Pill></Mid>
+        </Layer>
+        <Layer z={near ? 0.38 : 0.5} x={x + (near ? 120 : 320)} y={near ? 170 : -600}>
+          <Mid><Pill icon={Flame}>глубина</Pill></Mid>
+        </Layer>
+        <Layer z={near ? 0.44 : 0.7} x={x + (near ? -40 : 250)} y={near ? 300 : 700}>
+          <Mid><Pill icon={Heart} accent={ACCENT}>параллакс</Pill></Mid>
+        </Layer>
+      </>
+    )}
+  </>
+);
+const CamDemo: React.FC<{ frame: number; keys: CamKey[]; lens?: Lens; float?: number; aperture?: number; focus?: number; children?: React.ReactNode }> = ({ frame, keys, lens = "tele", float = 4, aperture = 9, focus, children }) => (
+  <Camera frame={frame} keys={keys} lens={lens} float={float} aperture={aperture} focus={focus}>
+    <Layer z={5} bleed="auto">
+      <CamBackdrop />
+    </Layer>
+    {children ?? <CamSet />}
+  </Camera>
+);
+const camEntry = (id: string, use: string, frames: number, render: (f: number) => React.ReactNode): Entry => ({ id, group: "shared", use, source: "kit/camera", frames, bg: "white", render });
+const CAMERA_ENTRIES: Entry[] = [
+  camEntry("cam-push", "Медленный наезд (главная «дорогая» камера): объект 1 → 1.07 за 4 с, передний план растет быстрее — объем. Под каждым тезисом.", 300, (f) => <CamDemo frame={f} keys={slowPush({ at: 20, dur: 260 })} />),
+  camEntry("cam-pull-back", "Отъезд-раскрытие: старт близко, камера оседает назад, появляется окружение. Финал, кульминация.", 240, (f) => <CamDemo frame={f} keys={pullBack({ at: 10, dur: 200 })} />),
+  camEntry("cam-arc", "Короткая дуга вокруг объекта (12-15°): фон уходит в одну сторону, передний план в другую. Аватар, объект, число.", 360, (f) => <CamDemo frame={f} keys={[...arc({ at: 0, to: -7, dur: 1, ease: "cut" }), ...arc({ at: 20, dur: 320, to: 7 })]} />),
+  camEntry("cam-truck", "Параллакс-проезд вбок: слои на разной глубине расходятся, плоская сцена становится объемной.", 300, (f) => <CamDemo frame={f} keys={[{ at: 0, x: -140, ease: "cut" }, ...truck({ at: 20, dur: 260, to: 140 })]} />),
+  camEntry("cam-pedestal", "Вертикальный проезд (крейн): камера поднимается и раскрывает заголовок или число.", 260, (f) => <CamDemo frame={f} keys={[{ at: 0, y: 420, ease: "cut" }, ...pedestal({ at: 20, dur: 220, to: 0 })]} />),
+  camEntry("cam-rack-focus", "Перевод фокуса: передний план → объект → фон → объект. Акцент без новых элементов.", 360, (f) => <CamDemo frame={f} aperture={14} keys={[...slowPush({ at: 0, dur: 360, to: 1.04 }), ...rackFocus({ at: 0, to: 0.55, dur: 1, ease: "cut" }), ...rackFocus({ at: 70, to: 1 }), ...rackFocus({ at: 170, to: 5 }), ...rackFocus({ at: 260, to: 1 })]} />),
+  camEntry("cam-float", "Парящая камера: дрейф 6 px и еле заметный крен, кадр никогда не стоит мертво. Фон для любых сцен.", 480, (f) => <CamDemo frame={f} float={6} keys={[]} />),
+  camEntry("cam-whip", "Whip pan с настоящим motion blur: следующая сцена стоит справа (Layer x), камера рывком переезжает. Максимум один на ролик.", 240, (f) => (
+    <CamDemo frame={f} keys={[...slowPush({ at: 0, dur: 110, to: 1.04 }), ...whip({ at: 110, to: 1500 }), { at: 110, dur: 30, push: 1, ease: "settle" }]}>
+      <CamSet />
+      <CamSet x={1500} word="кинематограф" num="24" fg={false} />
+    </CamDemo>
+  )),
+  camEntry("cam-fly-through", "Пролет сквозь передний план: плашки у самого объектива размыты и тают, когда камера проходит мимо, — к объекту.", 300, (f) => (
+    <CamDemo frame={f} lens="standard" aperture={8} keys={flyThrough({ at: 20, dur: 260, to: 1.32 })}>
+      <CamSet near />
+    </CamDemo>
+  )),
 ];
 
 export const ENTRIES: Entry[] = [
@@ -729,6 +802,7 @@ export const ENTRIES: Entry[] = [
       />
     ),
   },
+  ...CAMERA_ENTRIES,
   {
     id: "ball-swarm",
     group: "own",
