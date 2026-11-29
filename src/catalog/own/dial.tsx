@@ -48,11 +48,14 @@ export const RotaryDial: React.FC<{
   accent?: string;
   label?: string;
   spring?: SpringConfig;
-  labelFor?: (v: number) => string;
+  /** label of every 10th tick: v = 0..359 on the ring, raw = the unwrapped value (years etc.) */
+  labelFor?: (v: number, raw: number) => string;
   readout?: (v: number) => React.ReactNode;
   radius?: number;
   top?: number;
-}> = ({ frame, keys, accent = "#E2B007", label = "курс", spring = SPRING.smooth, labelFor, readout, radius = 720, top = 1060 }) => {
+  /** a value scale, not a compass: no cardinal letters / bold N / accent 0 */
+  plain?: boolean;
+}> = ({ frame, keys, accent = "#E2B007", label = "курс", spring = SPRING.smooth, labelFor, readout, radius = 720, top = 1060, plain }) => {
   const R = radius;
   const cx = 540;
   const cy = top + R;
@@ -73,10 +76,10 @@ export const RotaryDial: React.FC<{
       ticks.push(`M${sx.toFixed(1)} ${sy.toFixed(1)}L${(cx + (R - len) * Math.sin(a)).toFixed(1)} ${(cy - (R - len) * Math.cos(a)).toFixed(1)}`);
       if (vv % 10 === 0) {
         const lr = R - 92;
-        const card = CARDINAL[vv] !== undefined;
+        const card = !plain && CARDINAL[vv] !== undefined;
         labels.push(
-          <text key={v} x={cx + lr * Math.sin(a)} y={cy - lr * Math.cos(a)} transform={`rotate(${(a * 180) / Math.PI} ${cx + lr * Math.sin(a)} ${cy - lr * Math.cos(a)})`} textAnchor="middle" dominantBaseline="middle" fontFamily={`${INTER}, sans-serif`} fontWeight={card ? 700 : 500} fontSize={card ? 50 : 32} fill={vv === 0 ? accent : card ? INK : "rgba(37, 27, 58, 0.55)"}>
-            {lab(vv)}
+          <text key={v} x={cx + lr * Math.sin(a)} y={cy - lr * Math.cos(a)} transform={`rotate(${(a * 180) / Math.PI} ${cx + lr * Math.sin(a)} ${cy - lr * Math.cos(a)})`} textAnchor="middle" dominantBaseline="middle" fontFamily={`${INTER}, sans-serif`} fontWeight={card ? 700 : 500} fontSize={card ? 50 : 32} fill={!plain && vv === 0 ? accent : card ? INK : "rgba(37, 27, 58, 0.55)"}>
+            {lab(vv, v)}
           </text>,
         );
       }

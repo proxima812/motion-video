@@ -146,7 +146,7 @@ const ALPHABET = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ";
  * A round cloud of letters (word letters + `extra` loose ones, mixed colors, turned along the circle) slowly turning;
  * at `gather` the word's letters fly to their places and the loose ones scatter out and fade.
  */
-export const LetterSwarm: React.FC<{ frame: number; at?: number; gather: number; text: string; size?: number; colors?: string[]; color?: string; extra?: number; cy?: number; radius?: number; font?: string; weight?: number }> = ({
+export const LetterSwarm: React.FC<{ frame: number; at?: number; gather: number; text: string; size?: number; colors?: string[]; color?: string; extra?: number; cy?: number; radius?: number; font?: string; weight?: number; alphabet?: string }> = ({
   frame,
   at = 0,
   gather,
@@ -159,8 +159,10 @@ export const LetterSwarm: React.FC<{ frame: number; at?: number; gather: number;
   radius = 340,
   font = `${INTER}, sans-serif`,
   weight = 500,
+  alphabet = ALPHABET,
 }) => {
   const chars = [...text];
+  const abc = [...alphabet];
   const spin = (Math.max(0, frame - at) * 0.25 * Math.PI) / 180;
   const estW = size * 0.6;
   const cloud = (k: number) => {
@@ -182,7 +184,7 @@ export const LetterSwarm: React.FC<{ frame: number; at?: number; gather: number;
         const dy = c.y - cy;
         return (
           <div key={k} style={{ ...style, position: "absolute", left: c.x + dx * out * 1.6, top: c.y + dy * out * 1.6, color: c.c, transform: `translate(-50%, -50%) rotate(${c.rot + out * 90}deg) scale(${0.32 * Math.min(1, pin)})`, opacity: Math.max(0, 1 - out * 1.3) }}>
-            {ALPHABET[Math.floor(rand(k * 5) * ALPHABET.length)]}
+            {abc[Math.floor(rand(k * 5) * abc.length)]}
           </div>
         );
       })}
