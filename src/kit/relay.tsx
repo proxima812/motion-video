@@ -1,0 +1,213 @@
+import React from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { ease, progress } from "../stage/motion";
+import { Camera, type CamKey, type Lens } from "./camera";
+import { ReelShell, type Range, type SceneDef, type Sfx, type Vo } from "./reel";
+import { AVATAR, TatAvatar, type AvatarKey, type SpokenWord, type Stance, type StanceKey } from "./TatAvatar";
+import { TatQuad, type QuadSlot, type QuadTurn } from "./TatQuad";
+import { QUAD_FIT, type QuadHost } from "./quadFit";
+import { INK, PARAGRAPH } from "./design";
+import { PRESETS } from "./presets";
+import type { Palette } from "./presets/types";
+import type { Line } from "./talk";
+
+// «Эстафета» (relay, first: V80 «Кто такие татары»): the four @the_tatarverse hosts take turns in one reel.
+// The reel is cut into host segments; inside her segment everything is in her preset: the background (Bg), scene
+// transitions (motion.scene), headings and elements (Title + her exports), the camera manner (HOST_CAM) and her own
+// way into and out of the frame (motion.host). Graphics-only scenes (`solo`) send the host out while her voice goes on.
+// Hosts wear a white sticker outline (StickerCover look). An optional finale gathers all four in a row (TatQuad),
+// each popping in her own way on her line. Voice: scripts/talk.py (who: ahu | alicja | kamilya | alsu).
+// Rules: .claude/skills/new-v/SKILL.md «Эстафета».
+
+export type RelaySeg = {
+  host: QuadHost;
+  /** frames of the segment: her background, her avatar (minus solo scenes) */
+  range: Range;
+  pal: Palette;
+  keys: AvatarKey[];
+  stances?: StanceKey[];
+};
+/** host = whose preset transition the scene uses; solo = graphics only, the host leaves the frame */
+export type RelayScene = { range: Range; El: React.FC<{ frame: number }>; host: QuadHost; solo?: boolean };
+export type RelayFinale = {
+  range: Range;
+  /** left to right */
+  order: readonly [QuadHost, QuadHost, QuadHost, QuadHost];
+  keys: Record<QuadHost, AvatarKey[]>;
+  /** frame each host pops in */
+  at: Record<QuadHost, number>;
+};
+export type RelayCfg = {
+  lines: Line[];
+  end: number;
+  music: string;
+  /** music volume [under the voice, between lines] */
+  musicLevel?: readonly [number, number];
+  segs: RelaySeg[];
+  scenes: RelayScene[];
+  sfx: Sfx[];
+  finale?: RelayFinale;
+  /** outline color of the hosts; null = none */
+  outline?: string | null;
+};
+
+/** Camera manner of each host (new-v SKILL «Камера»): lens, float px, aperture */
+export const HOST_CAM: Record<QuadHost, { lens: Lens; float: number; aperture: number }> = {
+  ahu: { lens: "tele", float: 3, aperture: 8 },
+  kamilya: { lens: "tele", float: 2.5, aperture: 3 },
+  alsu: { lens: "tele", float: 4, aperture: 7 },
+  alicja: { lens: "tele", float: 6, aperture: 13 },
+};
+
+/** Scene camera in the host's manner; keys = moves (slowPush, rackFocus, arc, whip...) */
+export const HostCam: React.FC<{ frame: number; host: QuadHost; keys?: CamKey[]; focus?: number; aperture?: number; lens?: Lens; float?: number; children: React.ReactNode }> = ({ frame, host, keys = [], focus = 1, aperture, lens, float, children }) => {
+  const c = HOST_CAM[host];
+  return (
+    <Camera frame={frame} keys={keys} lens={lens ?? c.lens} float={float ?? c.float} aperture={aperture ?? c.aperture} focus={focus}>
+      {children}
+    </Camera>
+  );
+};
+
+const merge = (a: React.CSSProperties, b: React.CSSProperties): React.CSSProperties => ({
+  ...a,
+  ...b,
+  opacity: Number(a.opacity ?? 1) * Number(b.opacity ?? 1),
+  transform: [a.transform, b.transform].filter(Boolean).join(" ") || undefined,
+  filter: [a.filter, b.filter].filter(Boolean).join(" ") || undefined,
+});
+
+const FALLBACK = {
+  enter: (f: number, at: number): React.CSSProperties => ({ opacity: progress(f, at, at + 12) }),
+  exit: (f: number, at: number): React.CSSProperties => ({ opacity: 1 - progress(f, at, at + 12) }),
+};
+const hostMotion = (h: QuadHost) => PRESETS[h].motion.host ?? FALLBACK;
+const OUT = 30; // frames an exit may take
+
+/** the host's wrapper style at frame f for her visible intervals [enter, exit); null = she is not in the frame */
+const showStyle = (f: number, host: QuadHost, shows: Range[]): React.CSSProperties | null => {
+  const m = hostMotion(host);
+  for (const [a, b] of shows) {
+    if (f < a - 8 || f >= b + OUT) continue;
+    const e = m.enter(f, a);
+    return f >= b ? merge(e, m.exit(f, b)) : e;
+  }
+  return null;
+};
+
+const SIDE_X: Record<Stance, number> = { right: 100 + AVATAR.w / 2, left: 1080 - 100 - AVATAR.w / 2, center: 540 };
+const stanceAt = (st: StanceKey[], f: number): Stance => st.reduce<Stance>((s, k) => (f >= k.at ? k.s : s), st[0].s);
+
+/** visible intervals of a segment: its range minus the solo scenes inside it */
+const showsOf = (seg: RelaySeg, scenes: RelayScene[]): Range[] => {
+  const cuts = scenes
+    .filter((s) => s.solo && s.range[0] < seg.range[1] && s.range[1] > seg.range[0])
+    .map((s) => s.range)
+    .sort((x, y) => x[0] - y[0]);
+  const out: Range[] = [];
+  let a = seg.range[0];
+  for (const [s0, s1] of cuts) {
+    if (s0 > a) out.push([a, s0]);
+    a = Math.max(a, s1);
+  }
+  if (a < seg.range[1]) out.push([a, seg.range[1]]);
+  return out;
+};
+const inside = (f: number, rs: Range[]) => rs.some(([a, b]) => f >= a && f < b);
+/** TatAvatar slides up from its first key by itself: start that key a second early, the wrapper does the entrance */
+const early = (keys: AvatarKey[]): AvatarKey[] => (keys.length ? [{ ...keys[0], at: keys[0].at - 60 }, ...keys.slice(1)] : keys);
+
+/** background in-fade per host (frames around the segment start) */
+const BG_IN: Record<QuadHost, number> = { ahu: 8, kamilya: 24, alsu: 10, alicja: 18 };
+
+export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
+  const { lines, end, music, musicLevel = [0.06, 0.12], segs, scenes, sfx, finale, outline = "#fff" } = cfg;
+  const vo: Vo[] = React.useMemo(() => lines.map(({ src, from, dur }) => ({ src, from, dur })), [lines]);
+  const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(({ range, El }) => ({ range, El })), [scenes]);
+  const hostOf = React.useMemo(() => new Map(scenes.map((s) => [`${s.range[0]}:${s.range[1]}`, s.host])), [scenes]);
+  const transition = React.useCallback((frame: number, range: Range) => PRESETS[hostOf.get(`${range[0]}:${range[1]}`) ?? "ahu"].motion.scene(frame, range), [hostOf]);
+
+  // per segment: visible intervals, her words while she is in the frame, early first key
+  const segData = React.useMemo(
+    () =>
+      segs.map((seg) => {
+        const shows = showsOf(seg, scenes);
+        const words: SpokenWord[] = lines
+          .filter((l) => l.who === seg.host && l.from >= seg.range[0] && l.from < seg.range[1])
+          .flatMap((l) => l.words)
+          .filter((w) => inside(w.f, shows));
+        return { seg, shows, words, keys: early(seg.keys), stances: seg.stances?.length ? seg.stances : [{ at: 0, s: "right" as Stance }] };
+      }),
+    [segs, scenes, lines],
+  );
+
+  const fin = React.useMemo(() => {
+    if (!finale) return null;
+    const ls = lines.filter((l) => l.from >= finale.range[0] && l.from < finale.range[1]);
+    const turns: QuadTurn[] = ls.map((l) => ({ from: l.from, who: finale.order.indexOf(l.who as QuadHost) }));
+    const words = Object.fromEntries(finale.order.map((h) => [h, ls.filter((l) => l.who === h).flatMap((l) => l.words)])) as Record<QuadHost, SpokenWord[]>;
+    const keys = Object.fromEntries(finale.order.map((h) => [h, early(finale.keys[h])])) as Record<QuadHost, AvatarKey[]>;
+    return { turns, words, keys };
+  }, [finale, lines]);
+
+  const Bgs: React.FC = React.useCallback(() => {
+    const frame = useCurrentFrame();
+    return (
+      <>
+        {segs.map((s, i) => {
+          const a = s.range[0];
+          const len = BG_IN[s.host];
+          const t = i === 0 ? 1 : ease.inOut(progress(frame, a - len / 2, a + len / 2));
+          const next = segs[i + 1];
+          if (t <= 0 || (next && frame >= next.range[0] + BG_IN[next.host] / 2)) return null;
+          const B = PRESETS[s.host].Bg;
+          return (
+            <AbsoluteFill key={i} style={{ opacity: t }}>
+              <B pal={s.pal} />
+            </AbsoluteFill>
+          );
+        })}
+      </>
+    );
+  }, [segs]);
+
+  const Hosts: React.FC<{ frame: number }> = React.useCallback(
+    ({ frame }) => (
+      <>
+        {segData.map(({ seg, shows, words, keys, stances }) => {
+          const st = showStyle(frame, seg.host, shows);
+          if (!st) return null;
+          const cx = SIDE_X[stanceAt(stances, frame)];
+          return (
+            <AbsoluteFill key={seg.range[0]} style={{ ...st, transformOrigin: `${cx}px 1920px` }}>
+              <TatAvatar frame={frame} keys={keys} words={words} stances={stances} dir={`quad/${seg.host}`} fit={QUAD_FIT[seg.host]} outline={outline ?? undefined} />
+            </AbsoluteFill>
+          );
+        })}
+        {finale && fin && frame >= finale.range[0] - 8 && (
+          <TatQuad
+            frame={frame}
+            turns={fin.turns}
+            outline={outline ?? undefined}
+            slots={finale.order.map(
+              (h): QuadSlot => ({
+                keys: fin.keys[h],
+                words: fin.words[h],
+                dir: `quad/${h}`,
+                fit: QUAD_FIT[h],
+                style: frame < finale.at[h] - 8 ? { opacity: 0 } : hostMotion(h).enter(frame, finale.at[h]),
+              }),
+            )}
+          />
+        )}
+      </>
+    ),
+    [segData, finale, fin, outline],
+  );
+
+  return (
+    <AbsoluteFill style={{ background: "#fff", fontFamily: PARAGRAPH.fontFamily, color: INK }}>
+      <ReelShell scenes={scenesDef} headlines={[]} vo={vo} sfx={sfx} duration={end} music={music} musicLevel={musicLevel} overlay={Hosts} bg={<Bgs />} transition={transition} pad={[14, 16]} />
+    </AbsoluteFill>
+  );
+};
