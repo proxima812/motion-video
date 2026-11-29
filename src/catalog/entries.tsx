@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, Bell, Building2, Check, Flame, Globe, Handshake, Heart, Landmark, Laugh, MessageCircle, Play, Share2, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Bell, BookOpen, Building2, CalendarDays, Music, Newspaper, Check, Flame, Globe, Handshake, Heart, Landmark, Laugh, MessageCircle, Play, Share2, Sparkles, Users } from "lucide-react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { TactileButton, TactileGlassWord, TactilePromptInput, TactileSwitch, TactileTabs } from "tactile-glass-ui";
 import { AchievementPop } from "@/components/remocn/achievement-pop";
@@ -59,6 +59,12 @@ import { CheckCircle, DbIcon, Verdict, Wordmark } from "./own/icons";
 import { GlassPlate, PLATE } from "./own/glass";
 import { DotGrid, InterScope, PowerOff, Pointer, Punch, ScaleFill, WebScale } from "./own/fx";
 import { PRESETS, PRESET_IDS } from "../kit/presets";
+import { RotaryDial, Smear, keyed } from "./own/dial";
+import { BallSwarm, LetterSwarm, Phrases } from "./own/swarm";
+import { HaloType } from "./own/halo";
+import { CursorCards, PromptBar, WordWall } from "./own/workspace";
+import type { SwarmKey } from "./own/swarm";
+import type { CursorCard, WallWord } from "./own/workspace";
 import { DealSheet, EmojiShot, GlassTitle, OldFilm, OrbitCaption, OrbitRing, SkyBg, type OrbitItem } from "./own/posts";
 
 // Every component of the catalog with a demo. Pick one in Studio: Playground -> props -> name.
@@ -133,6 +139,57 @@ const RING_PEOPLE: OrbitItem[] = [
   { emoji: "🦊", bg: "#FFE3C7" },
 ];
 const RING_THINGS: OrbitItem[] = ["🪗", "🌷", "🐎", "🥟", "🫖", "🏹", "📖"].map((emoji) => ({ emoji }));
+
+// demo data of the motion graphics (dial, swarms, wall, cursors)
+const DIAL_KEYS = [
+  { at: 0, to: 0 },
+  { at: 50, to: 195 },
+  { at: 120, to: 387 },
+  { at: 180, to: 483 },
+  { at: 230, to: 533 },
+  { at: 300, to: 692 },
+  { at: 360, to: 954 },
+];
+const SWARM_KEYS: SwarmKey[] = [
+  { at: 0, form: "hidden" },
+  { at: 70, form: "scatter", count: 4 },
+  { at: 170, form: "scatter", count: 8 },
+  { at: 250, form: "scatter", count: 26 },
+  { at: 330, form: "ring" },
+  { at: 400, form: "arc", count: 16 },
+  { at: 460, form: "cluster" },
+  { at: 520, form: "trail", count: 22 },
+  { at: 590, form: "dots", count: 3 },
+];
+const SWARM_PHRASES = [
+  { at: 0, text: "Некоторые вещи" },
+  { at: 40, text: "просто..." },
+  { at: 70, text: "*Несправедливы*" },
+  { at: 120, text: "Ждать неделями" },
+  { at: 170, text: "Застрять" },
+  { at: 200, text: "Застрять на *ожидании*" },
+  { at: 250, text: "Мы знаем *способ лучше*" },
+  { at: 330, text: "Без *лишнего ожидания*" },
+  { at: 400, text: "Только *свои* люди" },
+  { at: 460, text: "и *дела*, которые делаются" },
+  { at: 590, text: "tatarverse.cc" },
+];
+const WALL_WORDS: WallWord[] = [
+  { text: "Культура", icon: "🎭" },
+  { text: "Язык", icon: "📚" },
+  { text: "Музыка", icon: "🪗" },
+  { text: "Еда", icon: "🥟" },
+  { text: "Спорт", icon: "🏹" },
+  { text: "Праздники", icon: "🌷" },
+  { text: "Медиа", icon: "📺" },
+  { text: "Игры", icon: "🎲" },
+];
+const CURSOR_CARDS: CursorCard[] = [
+  { title: "Сабантуй 2027", sub: "Таблица", icon: CalendarDays, tint: "#E3F3EA", who: "Алсу", color: "#2F6FE0", x: 340, y: 520 },
+  { title: "Словарь", sub: "PDF", icon: BookOpen, tint: "#FBE7E1", who: "Камиля", color: "#B33A3A", x: 740, y: 690 },
+  { title: "Песни на вечер", sub: "Плейлист", icon: Music, tint: "#EEE7FA", who: "Алия", color: "#6E33CC", x: 330, y: 1250 },
+  { title: "Афиша", sub: "Notion", icon: Newspaper, tint: "#FFF3D6", who: "Ильдар", color: "#1D8F5A", x: 740, y: 1420 },
+];
 
 export const ENTRIES: Entry[] = [
   /* ───────── the design system itself ───────── */
@@ -636,6 +693,98 @@ export const ENTRIES: Entry[] = [
         <OrbitRing frame={f} kind="object" items={RING_THINGS} tilt={1.3} radius={360} size={190} speed={7} dof={9} center={<Img src={staticFile("tatarverse/logo.svg")} style={{ width: 230 }} />} />
       </OldFilm>
     ),
+  },
+
+  {
+    id: "rotary-dial",
+    group: "own",
+    use: "Компас-шкала под стрелкой с огромным числом: быстрые повороты с настоящим размытием в движении (Smear). Курс, направление, «куда идем», выбор значения.",
+    source: "posts.design motion.dev rotational blur → catalog/own/dial",
+    frames: 420,
+    bg: "white",
+    render: (f) => <RotaryDial frame={f} keys={DIAL_KEYS} />,
+  },
+  {
+    id: "smear",
+    group: "own",
+    use: "Настоящий motion blur для любого элемента: кадр рисуется в несколько моментов внутри затвора и усредняется. Резкие влеты, вращения, свайпы.",
+    source: "posts.design motion.dev → catalog/own/dial",
+    frames: 240,
+    bg: "white",
+    render: (f) => (
+      <Smear
+        frame={f}
+        samples={14}
+        render={(t) => {
+          const x = keyed(t, [{ at: 0, to: -900 }, { at: 20, to: 0 }, { at: 150, to: 1100 }], SPRING.snappy);
+          const r = keyed(t, [{ at: 0, to: -180 }, { at: 20, to: 0 }, { at: 90, to: 360 }, { at: 150, to: 540 }], SPRING.snappy);
+          return (
+            <Mid>
+              <div style={{ transform: `translateX(${x}px) rotate(${r}deg)` }}>
+                <Sticker frame={999} at={0} accent={ACCENT} size={90}>Вжух</Sticker>
+              </div>
+            </Mid>
+          );
+        }}
+      />
+    ),
+  },
+  {
+    id: "ball-swarm",
+    group: "own",
+    use: "Глянцевые шарики живут вокруг фразы и перестраиваются: россыпь → кольцо → дуга → кучка → змейка → точки; фраза собирается по словам, *слово* = акцент.",
+    source: "posts.design daz / OutLaunch → catalog/own/swarm",
+    frames: 660,
+    bg: "white",
+    render: (f) => (
+      <>
+        <BallSwarm frame={f} keys={SWARM_KEYS} />
+        <Phrases frame={f} items={SWARM_PHRASES} />
+      </>
+    ),
+  },
+  {
+    id: "letter-swarm",
+    group: "own",
+    use: "Круглое облако букв (свои + случайные, два цвета) медленно вращается и собирается в слово, лишние буквы разлетаются. Язык, алфавит, «из букв — слово».",
+    source: "posts.design Krea → catalog/own/swarm",
+    frames: 300,
+    bg: "white",
+    render: (f) => <LetterSwarm frame={f} gather={110} text="Татарча" />,
+  },
+  {
+    id: "halo-type",
+    group: "own",
+    use: "Бумага с растром и мягкий фиолетовый ореол: строка печатается с кареткой градиентом; «белая» строка — ореол разгорается, рисуется завиток, белый текст.",
+    source: "posts.design Krea → catalog/own/halo",
+    frames: 330,
+    bg: "none",
+    render: (f) => <HaloType frame={f} lines={[{ at: 0, text: "Сделано в tatarverse" }, { at: 160, text: "Доступно везде", tone: "white" }]} />,
+  },
+  {
+    id: "word-wall",
+    group: "own",
+    use: "Стена огромных слов с иконками: ряды едут в разные стороны и обрезаются краем. «Всё сразу»: темы, отделы, люди; hi = слова акцентом.",
+    source: "posts.design Ramp Glass → catalog/own/workspace",
+    frames: 300,
+    bg: "white",
+    render: (f) => <WordWall frame={f} words={WALL_WORDS} hi={["Язык"]} accent={ACCENT} />,
+  },
+  {
+    id: "cursor-cards",
+    group: "own",
+    use: "Карточки файлов вокруг заголовка, к каждой прилетает курсор с цветной плашкой-именем (как в Figma) и таскает ее. Команда, совместная работа, «все в одном месте».",
+    source: "posts.design Ramp Glass → catalog/own/workspace",
+    frames: 360,
+    render: (f) => <CursorCards frame={f} cards={CURSOR_CARDS} headline={<>Вся община<br /><b>в одном месте</b></>} />,
+  },
+  {
+    id: "prompt-bar",
+    group: "own",
+    use: "Большое поле сообщения: печать, длинный текст уезжает влево за кареткой, кнопка «отправить» темнеет и нажимается, сообщение улетает.",
+    source: "posts.design Grok Bot → catalog/own/workspace",
+    frames: 360,
+    render: (f) => <PromptBar frame={f} text="Найди татарский центр рядом и запиши меня на ближайший вечер" send={270} />,
   },
 
   /* ───────── shared (already shared files) ───────── */

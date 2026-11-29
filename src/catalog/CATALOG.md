@@ -45,9 +45,9 @@
 | `web-scale` | Обертка для web-UI (shadcn): верстка в нативном размере и масштаб — текст остается четким. Есть также ScaleFill, FrameBox, Skip. | v19 Zoom → catalog/own/fx |
 | `scale-fill` | Масштабировать полноэкранный 16:9-компонент внутри 9:16. | v17 Zoom → catalog/own/fx |
 
-## Свои: рекламная графика (src/catalog/own/posts.tsx) (5)
+## Свои: рекламная графика (src/catalog/own/posts, dial, swarm, halo, workspace) (13)
 
-По референсам posts.design (Ramp Glass, fomo, Grok, OpenAI), 9:16, светлые. Все берут `frame` + `at`.
+По референсам posts.design (Ramp Glass, fomo, Grok, OpenAI, motion.dev, Krea, daz), 9:16, светлые. Все берут `frame` (+ `at` / ключи).
 
 | name | для чего | откуда |
 |---|---|---|
@@ -56,6 +56,14 @@
 | `orbit-objects` | `OrbitRing kind="object"`: лого/слово в центре, по орбите плывут предметы (эмодзи или вырезки). Темы вокруг идеи. | posts.design OpenAI → catalog/own/posts |
 | `deal-sheet` | `DealSheet` (+ `EmojiShot`): карточка товара как в приложении — карусель фото с точками, шторка снизу, цена считается вниз, старая зачеркивается, бейдж скидки, кнопка. | posts.design Grok → catalog/own/posts |
 | `old-film` | `OldFilm`: обертка «кинопленка 1910-х» — сепия, мерцание, дрожание, зерно, пыль, царапины, виньетка; `strength` 0..1. История, «как раньше». | posts.design OpenAI 1915 → catalog/own/posts |
+| `rotary-dial` | `RotaryDial`: компас-шкала под стрелкой + огромное число (курс), быстрые повороты с настоящим размытием в движении; `keys` = трек значений, `labelFor` / `readout` — свои подписи. | posts.design motion.dev → catalog/own/dial |
+| `smear` | `Smear`: настоящий motion blur для чего угодно — `render(t)` рисуется в несколько моментов внутри затвора и усредняется. `keyed()` — трек значений на пружинах (дробные кадры). | posts.design motion.dev → catalog/own/dial |
+| `ball-swarm` | `BallSwarm` + `Phrases`: глянцевые шарики перестраиваются по ключам (scatter / ring / arc / cluster / trail / dots), фраза по словам, `*слово*` = акцент, продолжение фразы не перерисовывается. | posts.design daz → catalog/own/swarm |
+| `letter-swarm` | `LetterSwarm`: облако букв крутится и собирается в слово, лишние разлетаются. Язык, алфавит. | posts.design Krea → catalog/own/swarm |
+| `halo-type` | `HaloType` (+ `HalftoneHalo` фон): бумага с растром и фиолетовым ореолом, строка печатается с кареткой градиентом; `tone: "white"` — ореол разгорается, завиток, белый текст. | posts.design Krea → catalog/own/halo |
+| `word-wall` | `WordWall`: стена огромных слов с иконками, ряды едут в разные стороны; `hi` — слова акцентом. «Все сразу». | posts.design Ramp → catalog/own/workspace |
+| `cursor-cards` | `CursorCards`: карточки файлов вокруг заголовка, к каждой прилетает курсор с плашкой-именем и таскает ее. Команда, «все в одном месте». | posts.design Ramp → catalog/own/workspace |
+| `prompt-bar` | `PromptBar`: большое поле сообщения — печать, длинный текст уезжает влево, кнопка «отправить» нажимается, сообщение улетает. | posts.design Grok → catalog/own/workspace |
 
 ## Свои общие (используются старыми роликами) (8)
 
