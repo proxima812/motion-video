@@ -90,6 +90,7 @@ description: Создает новый Reels-ролик на Remotion по ко�
 
 - Используй `SoloReel` с `look: "anime90"`, соответствующим `host` и `T: anime90Palette(host)`. Для заголовков используй `ANIME90.Title` из `src/kit/presets/anime90.tsx`. Пример на четырёх ведущих в Studio — композиция `Anime90` из `src/playground/Anime90.tsx`.
 - Задавай смену выражений через `keys` по ключевым кадрам реплик. Доступны 60 поз на ведущую, в том числе `heart-eyes`, `determined` и `panicked`. Соответствие ключей номерам смотри в массиве `poses` в `src/kit/presets/anime90.tsx`.
+- **Комикс** (рисованная страница, образец V79 `src/v79/`): элементы из `anime90.tsx` - `Sketch` (кипящие линии, оборачивай сцену), `onThrees` (движение «на тройках»), `ComicPanel`, `Caption`, `Balloon`, `Burst`, `SpeedLines`, `Doodle`, `Lettering`. Обложка - своя комикс-страница в палитре ролика.
 - Перед сборкой проверь 60 PNG в `public/anime90/<host>/00.png`…`59.png`. Если ассетов там нет, возьми их из `avatars/<host>_anime/` и скопируй под двухзначными номерами исходных файлов. Для обложки используй нужную рисованную позу из того же набора и палитру `anime90Palette(host)`.
 
 ## Пресет «Тёмный»
