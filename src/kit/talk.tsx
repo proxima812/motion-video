@@ -237,11 +237,13 @@ export type SoloCfg = {
   sfx: Sfx[];
   /** true selects the host look; anime90 selects the illustrated look and sprite set. */
   look?: boolean | "anime90";
+  /** music volume [under the voice, between lines]; default [0.045, 0.11] */
+  musicLevel?: readonly [number, number];
 };
 
 /** The whole solo reel (no outro: withOutro adds TatarverseOutro in Root). Full-size TatAvatar at the bottom: keep scenes above ~1300 px. */
 export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
-  const { lines, end, T, bg, music, host, keys, stances, nods: n = [], scenes, sfx, look } = cfg;
+  const { lines, end, T, bg, music, host, keys, stances, nods: n = [], scenes, sfx, look, musicLevel = [0.045, 0.11] } = cfg;
   const anime = look === "anime90";
   const P = look === true ? PRESETS[host] : null;
   const animePalette = anime ? anime90Palette(host) : null;
@@ -265,7 +267,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
   return (
     <Ctx.Provider value={animePalette ?? T}>
       <AbsoluteFill style={{ background: "#fff", fontFamily: PARAGRAPH.fontFamily, color: INK }}>
-        <ReelShell scenes={scenesDef} headlines={[]} vo={voOf(lines)} sfx={sfx} duration={end} music={music} musicLevel={[0.045, 0.11]} overlay={Host}
+        <ReelShell scenes={scenesDef} headlines={[]} vo={voOf(lines)} sfx={sfx} duration={end} music={music} musicLevel={musicLevel} overlay={Host}
           bg={animePalette ? <ANIME90.Bg pal={animePalette} /> : P ? <P.Bg pal={{ name: "reel", ...T }} /> : <DotOrbitBg variant={bg} />}
           {...(anime ? { transition: () => ({}), pad: [0, 0] } : P ? { transition: P.motion.scene, pad: P.motion.scenePad } : null)} />
       </AbsoluteFill>

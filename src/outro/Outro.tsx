@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame } from 
 import { SPRING, springAt } from "../stage/motion";
 import { fontFamily } from "../ui/theme";
 import { TatarverseOutro } from "./TatarverseOutro";
+import { IdelOutro } from "./IdelOutro";
 
 // Shared end card for every video (60 fps): @const_proxima, "не подписывайся.", meme photos, avatar.
 export const OUTRO_FRAMES = 180;
@@ -96,14 +97,14 @@ export const Outro: React.FC<{ lang?: Lang }> = ({ lang = "ru" }) => {
 // Main video + shared outro, overlapping by OVERLAP frames (outro fades in over the last beat)
 export const OVERLAP = 12;
 export const outroTotal = (mainFrames: number) => mainFrames - OVERLAP + OUTRO_FRAMES;
-export const withOutro = (Main: React.FC, mainFrames: number, lang: Lang, account: "proxima" | "tatarverse" | "tatarverse-tataro" = "proxima"): React.FC => {
+export const withOutro = (Main: React.FC, mainFrames: number, lang: Lang, account: "proxima" | "tatarverse" | "tatarverse-tataro" | "idel" = "proxima"): React.FC => {
   const C: React.FC = () => (
     <AbsoluteFill style={{ background: "#fff" }}>
       <Sequence durationInFrames={mainFrames}>
         <Main />
       </Sequence>
       <Sequence from={mainFrames - OVERLAP}>
-        {account === "proxima" ? <Outro lang={lang} /> : <TatarverseOutro collab={account === "tatarverse-tataro"} />}
+        {account === "proxima" ? <Outro lang={lang} /> : account === "idel" ? <IdelOutro /> : <TatarverseOutro collab={account === "tatarverse-tataro"} />}
       </Sequence>
     </AbsoluteFill>
   );

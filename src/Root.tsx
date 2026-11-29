@@ -145,6 +145,8 @@ import { Video77, F as F77 } from "./v77/Video77";
 import { Cover77 } from "./v77/Cover77";
 import { Video78, F as F78 } from "./v78/Video78";
 import { Cover78 } from "./v78/Cover78";
+import { Video79, F as F79 } from "./v79/Video79";
+import { Cover79 } from "./v79/Cover79";
 import { Video66, F as F66 } from "./v66/Video66";
 import { Cover66 } from "./v66/Cover66";
 import { Video67, F as F67 } from "./v67/Video67";
@@ -239,6 +241,7 @@ const V75 = withOutro(Video75, F75.duration, "ru", "tatarverse");
 const V76 = withOutro(Video76, F76.duration, "ru", "tatarverse");
 const V77 = withOutro(Video77, F77.duration, "ru", "tatarverse");
 const V78 = withOutro(Video78, F78.duration, "ru", "tatarverse");
+const V79 = withOutro(Video79, F79.duration, "ru", "idel");
 const V66 = withOutro(Video66, F66.duration, "ru", "tatarverse");
 const V67 = withOutro(Video67, F67.duration, "ru", "tatarverse");
 const V68 = withOutro(Video68, F68.duration, "ru", "tatarverse");
@@ -342,6 +345,8 @@ export const Root: React.FC = () => (
     <Still id="Cover77" component={Cover77} width={1080} height={1920} />
     <Composition id="V78" component={V78} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F78.duration)} />
     <Still id="Cover78" component={Cover78} width={1080} height={1920} />
+    <Composition id="V79" component={V79} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F79.duration)} />
+    <Still id="Cover79" component={Cover79} width={1080} height={1920} />
     <Composition id="V66" component={V66} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F66.duration)} />
     <Still id="Cover66" component={Cover66} width={1080} height={1920} />
     <Composition id="V67" component={V67} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F67.duration)} />
