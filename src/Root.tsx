@@ -161,6 +161,7 @@ import { Cover53 } from "./v53/Cover53";
 import { Cover20 } from "./v20/Cover20";
 import { F as F20 } from "./v20/timeline";
 import { TEST_FRAMES, VideoTest } from "./v0/VideoTest";
+import { ANIME90_FRAMES, Anime90 } from "./playground/Anime90";
 import { AVATAR_SHOWCASE_FRAMES, AvatarShowcase } from "./playground/AvatarShowcase";
 import { PLAYGROUND_ALL_FRAMES, Playground, PlaygroundAll, playgroundMetadata, playgroundSchema } from "./playground/Playground";
 
@@ -356,6 +357,7 @@ export const Root: React.FC = () => (
       safeZone: true,
       title: true,
     }} />
+    <Composition id="Anime90" component={Anime90} width={1080} height={1920} fps={60} durationInFrames={ANIME90_FRAMES} />
     <Composition id="AvatarShowcase" component={AvatarShowcase} width={1080} height={1920} fps={60} durationInFrames={AVATAR_SHOWCASE_FRAMES} />
     <Composition id="PlaygroundAll" component={PlaygroundAll} width={1080} height={1920} fps={60} durationInFrames={PLAYGROUND_ALL_FRAMES} />
     <Composition id="Outro" component={Outro} width={1080} height={1920} fps={60} durationInFrames={OUTRO_FRAMES} defaultProps={{ lang: "ru" as const }} />

@@ -11,6 +11,7 @@ import { DotOrbitBg, type DotOrbitVariant } from "./DotOrbitBg";
 import { HEADING, INK, NUMBER, PARAGRAPH, SURFACE } from "./design";
 import { Mark, Strike } from "../catalog/own/text";
 import { PRESETS } from "./presets";
+import { ANIME90, anime90Palette, anime90Sprite } from "./presets/anime90";
 
 const STRIKE_RED = K.red;
 
@@ -234,25 +235,39 @@ export type SoloCfg = {
   nods?: number[];
   scenes: TalkScene[];
   sfx: Sfx[];
-  /** host preset look (src/kit/presets): the preset background, scene transitions and drift instead of Dot Orbit */
-  look?: boolean;
+  /** true selects the host look; anime90 selects the illustrated look and sprite set. */
+  look?: boolean | "anime90";
 };
 
 /** The whole solo reel (no outro: withOutro adds TatarverseOutro in Root). Full-size TatAvatar at the bottom: keep scenes above ~1300 px. */
 export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
   const { lines, end, T, bg, music, host, keys, stances, nods: n = [], scenes, sfx, look } = cfg;
-  const P = look ? PRESETS[host] : null;
-  const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(([range, El]) => ({ range, El: drift(El, range, P?.motion.drift) })), [scenes, P]);
+  const anime = look === "anime90";
+  const P = look === true ? PRESETS[host] : null;
+  const animePalette = anime ? anime90Palette(host) : null;
+  const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(([range, El]) => ({ range, El: drift(El, range, anime ? 0 : P?.motion.drift) })), [scenes, P, anime]);
   const words = React.useMemo(() => [...lines.flatMap((l) => l.words), ...nods(n)], [lines, n]);
   const Host: React.FC<{ frame: number }> = React.useCallback(
-    ({ frame }) => <TatAvatar frame={frame} keys={keys} words={words} stances={stances} dir={`quad/${host}`} fit={QUAD_FIT[host]} />,
-    [keys, words, stances, host],
+    ({ frame }) => (
+      <TatAvatar
+        frame={frame}
+        keys={keys}
+        words={words}
+        stances={stances}
+        dir={`quad/${host}`}
+        fit={QUAD_FIT[host]}
+        scale={anime ? 1.25 : 1}
+        drawing={anime ? (emotion) => anime90Sprite(host, emotion) : undefined}
+      />
+    ),
+    [keys, words, stances, host, anime],
   );
   return (
-    <Ctx.Provider value={T}>
+    <Ctx.Provider value={animePalette ?? T}>
       <AbsoluteFill style={{ background: "#fff", fontFamily: PARAGRAPH.fontFamily, color: INK }}>
         <ReelShell scenes={scenesDef} headlines={[]} vo={voOf(lines)} sfx={sfx} duration={end} music={music} musicLevel={[0.045, 0.11]} overlay={Host}
-          bg={P ? <P.Bg pal={{ name: "reel", ...T }} /> : <DotOrbitBg variant={bg} />} {...(P ? { transition: P.motion.scene, pad: P.motion.scenePad } : null)} />
+          bg={animePalette ? <ANIME90.Bg pal={animePalette} /> : P ? <P.Bg pal={{ name: "reel", ...T }} /> : <DotOrbitBg variant={bg} />}
+          {...(anime ? { transition: () => ({}), pad: [0, 0] } : P ? { transition: P.motion.scene, pad: P.motion.scenePad } : null)} />
       </AbsoluteFill>
     </Ctx.Provider>
   );

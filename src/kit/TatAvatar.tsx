@@ -10,7 +10,8 @@ import { ACCENT_WEIGHT, GLASS_PILL, INK, PARAGRAPH, SURFACE } from "./design";
 export type Emotion = "confident-emerald" | "confident-traditional" | "kalpak-green" | "portrait-green" | "portrait-traditional" | "smile-green"
   | "pensive" | "dreamy" | "displeased" | "surprised" | "waving" | "inspired" | "explaining" | "delighted" | "skeptical" | "laughing" | "puzzled" | "disappointed" | "smile-up" | "thinking" | "soft-smile"
   | "point-up" | "point-down" | "present-left" | "point-right" | "shrug" | "hand-on-heart" | "stop" | "shush" | "clapping" | "thumbs-up" | "arms-crossed" | "facepalm" | "heart-hands" | "victory" | "listening"
-  | "neutral" | "wink" | "embarrassed" | "anxious" | "scared" | "relieved" | "proud" | "touched" | "annoyed" | "air-kiss" | "holding-laugh" | "fake-cry" | "eye-roll" | "puffed-cheeks" | "whisper" | "yawn" | "disgust";
+  | "neutral" | "wink" | "embarrassed" | "anxious" | "scared" | "relieved" | "proud" | "touched" | "annoyed" | "air-kiss" | "holding-laugh" | "fake-cry" | "eye-roll" | "puffed-cheeks" | "whisper" | "yawn" | "disgust"
+  | "curious" | "bored" | "determined" | "suspicious" | "grateful" | "hurt" | "impatient" | "flustered" | "heart-eyes" | "envious" | "panicked" | "sleepy" | "gloating";
 export type AvatarKey = { at: number; e: Emotion };
 // Subtitles only: plain words on a frosted glass pill, no icons. accent = accent text color (weight 500).
 // icon / glass are ignored (kept so existing videos compile).
@@ -50,7 +51,7 @@ const PILL: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const WordPills: React.FC<{ frame: number; words: SpokenWord[]; head?: { x: number; y: number }; headX?: (f: number) => number; size?: number; dirAt: (f: number, i: number) => 1 | -1 }> = ({ frame, words, head = HEAD, headX, size = 1, dirAt }) => (
+const WordPills: React.FC<{ frame: number; words: SpokenWord[]; head?: { x: number; y: number }; headX?: (f: number) => number; size?: number; drawing?: boolean; dirAt: (f: number, i: number) => 1 | -1 }> = ({ frame, words, head = HEAD, headX, size = 1, drawing, dirAt }) => (
   <>
     {words.map((w, i) => {
       const d = frame - w.f;
@@ -69,13 +70,20 @@ const WordPills: React.FC<{ frame: number; words: SpokenWord[]; head?: { x: numb
           style={{
             ...PILL,
             ...GLASS_PILL,
+            ...(drawing ? {
+              background: "#fff9ea",
+              border: `3px solid ${INK}`,
+              borderRadius: 8,
+              boxShadow: `4px 4px 0 ${INK}`,
+              fontWeight: 700,
+            } : null),
             ...(w.accent ? { color: w.accent, fontWeight: ACCENT_WEIGHT } : null),
             position: "absolute",
             left: x,
             top: y,
             transform: `translate(-50%, -50%) scale(${0.5 + 0.5 * Math.min(pop, 1.1)}) rotate(${dir * (1 - fly) * 8}deg)`,
             opacity: Math.min(1, d / 5) * (1 - fade),
-            filter: fade > 0 ? `blur(${fade * 8}px)` : undefined,
+            filter: !drawing && fade > 0 ? `blur(${fade * 8}px)` : undefined,
             padding: `${10 * size}px ${22 * size}px`,
             fontSize: 32 * size,
           }}
@@ -97,7 +105,7 @@ const SIDE = 100; // gap between the cutout box and the frame edge
 // pillsLeft (legacy, wide layouts with her at the right edge) = words left without flipping.
 // color is ignored by the pills (they never take the accent color); kept so existing videos compile.
 // dir = folder of the emotion photos (staticFile path, another host preset, e.g. "v21/avatar"); fit = per-photo scale for that set.
-export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>> }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT }) => {
+export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>>; drawing?: (emotion: Emotion) => string }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT, drawing }) => {
   const w = AVATAR.w * scale;
   const h = AVATAR.h * scale;
   const posX = (s: Stance) => (s === "right" ? SIDE + w / 2 : s === "left" ? frameW - SIDE - w / 2 : frameW / 2);
@@ -122,7 +130,7 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
   };
   const head = { x: cx, y: frameH - h + AVATAR.sink * scale + 100 * scale };
   const idx = keys.reduce((acc, k, i) => (frame >= k.at ? i : acc), 0);
-  const enter = springAt(frame, keys[0].at, SPRING.smooth);
+  const enter = springAt(frame, keys[0]?.at ?? 0, SPRING.smooth);
   const breathe = Math.sin(frame / 45) * 0.008;
   const sway = Math.sin(frame / 70) * 1.2;
   const nod = nodAt(frame, words);
@@ -140,7 +148,12 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
           transform: `translateY(${(1 - enter) * h - nod * 7 * scale}px) rotate(${(sway + nod * 0.8) * Math.sign(flip || 1)}deg) scaleX(${flip})`,
         }}
       >
-        {keys.map((k, i) => {
+        {drawing && keys[idx] ? (
+          <Img
+            src={drawing(keys[idx].e)}
+            style={{ position: "absolute", width: "100%", height: w, left: 0, bottom: 0 }}
+          />
+        ) : keys.map((k, i) => {
           if (i < idx - 1 || i > idx) return null;
           const next = keys[i + 1];
           const out = next ? progress(frame, next.at, next.at + SWAP) : 0;
@@ -165,7 +178,7 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
           );
         })}
       </div>
-      <WordPills frame={frame} words={words} head={head} headX={(f) => pose(f).cx} size={scale === 1 ? 1 : Math.max(0.75, scale)} dirAt={dirAt} />
+      <WordPills frame={frame} words={words} head={head} headX={(f) => pose(f).cx} size={scale === 1 ? 1 : Math.max(0.75, scale)} dirAt={dirAt} drawing={Boolean(drawing)} />
     </>
   );
 };
