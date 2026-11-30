@@ -117,6 +117,9 @@ const inside = (f: number, rs: Range[]) => rs.some(([a, b]) => f >= a && f < b);
 /** TatAvatar slides up from its first key by itself: start that key a second early, the wrapper does the entrance */
 const early = (keys: AvatarKey[]): AvatarKey[] => (keys.length ? [{ ...keys[0], at: keys[0].at - 60 }, ...keys.slice(1)] : keys);
 
+/** frames each host's exit takes (motion.host.exit): at a hand-over she is gone before the next host comes in */
+const HOST_OUT: Record<QuadHost, number> = { ahu: 10, kamilya: 24, alsu: 10, alicja: 16 };
+
 /** background in-fade per host (frames around the segment start) */
 const BG_IN: Record<QuadHost, number> = { ahu: 8, kamilya: 24, alsu: 10, alicja: 18 };
 
@@ -130,8 +133,11 @@ export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
   // per segment: visible intervals, her words while she is in the frame, early first key
   const segData = React.useMemo(
     () =>
-      segs.map((seg) => {
+      segs.map((seg, i) => {
         const shows = showsOf(seg, scenes);
+        // hand-over straight to the next host (no graphics scene between): leave before her segment starts
+        const last = shows[shows.length - 1];
+        if (last && i < segs.length - 1 && last[1] === seg.range[1]) shows[shows.length - 1] = [last[0], last[1] - HOST_OUT[seg.host]];
         const words: SpokenWord[] = lines
           .filter((l) => l.who === seg.host && l.from >= seg.range[0] && l.from < seg.range[1])
           .flatMap((l) => l.words)
