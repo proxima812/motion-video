@@ -46,6 +46,7 @@ import { GshFlat } from "@/lib/remocn/gsh/gsh-ground";
 import { DOT_ORBIT_VARIANTS, DotOrbitBg, type DotOrbitVariant } from "../kit/DotOrbitBg";
 import { TatAvatar, type AvatarKey, type Emotion, type SpokenWord, type StanceKey } from "../kit/TatAvatar";
 import { TatQuad } from "../kit/TatQuad";
+import { Ahu26, AHU26_FRAMES, Alicja26, ALICJA26_FRAMES, Aysylu26, AYSYLU26_FRAMES, Chulpan26, CHULPAN26_FRAMES, Kamilya26, KAMILYA26_FRAMES } from "../kit/styles26";
 import { QUAD_FIT, type QuadHost } from "../kit/quadFit";
 import { TatDuo, type Turn } from "../kit/TatDuo";
 import { GLASS, K, count, shake } from "../kit/reel";
@@ -300,6 +301,14 @@ const CAMERA_ENTRIES: Entry[] = [
 ];
 
 export const ENTRIES: Entry[] = [
+  /* ───────── styles 2026 (drafts): a new look per host, src/kit/styles26 ───────── */
+  ...([
+    ["style26-ahu-liquid-glass", "Ahu (эксперт), стиль 2026 «Liquid Glass»: толстое стекло с бликом, линза увеличивает число, капсулы отделяются каплями, цветные пятна за стеклом.", "ahu", AHU26_FRAMES, Ahu26],
+    ["style26-alicja-aurora", "Alicja (подруга), стиль 2026 «Aurora»: дышащий теплый градиент, зерно, молочное стекло, рукописные пометки и штрихи, мягкий блюр-переход.", "alicja", ALICJA26_FRAMES, Alicja26],
+    ["style26-kamilya-editorial", "Камиля (хранительница), стиль 2026 «журнал о наследии»: бумага, крупная антиква, моно-подписи, линейки, ризограф-растр, раскрытие как страница.", "kamilya", KAMILYA26_FRAMES, Kamilya26],
+    ["style26-aysylu-chrome", "Айсылу (стилистка), стиль 2026 «Хром и перламутр» (Y2K): жидкий металл в буквах, голографическая фольга, глянцевые чипы, искры, вспышки.", "aysylu", AYSYLU26_FRAMES, Aysylu26],
+    ["style26-chulpan-bento", "Чулпан (исследовательница), стиль 2026 «Bento lab»: модульные плитки, dot-matrix волна, моно-данные печатаются, скан-линия, плитки перестраиваются в ответ.", "chulpan", CHULPAN26_FRAMES, Chulpan26],
+  ] as const).map(([id, use, host, frames, C]): Entry => ({ id, group: "own", use, source: `kit/styles26/${host}`, frames, bg: "none", render: (f) => <C frame={f} /> })),
   /* ───────── the design system itself ───────── */
   {
     id: "design-system",
