@@ -52,17 +52,18 @@ const NUM = { top: 720, size: 540 };
 const numFill: React.CSSProperties = { color: "transparent", backgroundImage: `linear-gradient(180deg, #34B98C 0%, ${P.main} 62%, #08402F 100%)`, WebkitBackgroundClip: "text", backgroundClip: "text" };
 /** slot-machine digit: spins while she asks, lands on `to` when she says it */
 const SPIN = 0.22; // digits per frame while spinning
-const Digit: React.FC<{ frame: number; at: number; to: number; phase?: number; size?: number; fill?: React.CSSProperties }> = ({ frame, at, to, phase = 0, size = NUM.size, fill = numFill }) => {
-  const free = (t: number) => Math.max(0, t - 8) * SPIN + phase;
+const Digit: React.FC<{ frame: number; at: number; to: number; phase?: number; size?: number; fill?: React.CSSProperties; from?: number; settle?: number }> = ({ frame, at, to, phase = 0, size = NUM.size, fill = numFill, from = 8, settle = 50 }) => {
+  const free = (t: number) => Math.max(0, t - from) * SPIN + phase;
   const p0 = free(at);
   const target = Math.ceil(p0 / 10) * 10 + 10 + to;
-  const k = ease.outExpo(progress(frame, at, at + 50));
+  const k = ease.outExpo(progress(frame, at, at + settle));
   const p = frame < at ? free(frame) : p0 + (target - p0) * k;
   const fast = frame < at || k < 0.8;
   return (
     <div style={{ width: size * 0.6, height: size, overflow: "hidden", position: "relative" }}>
-      <div style={{ transform: `translateY(${-p * size}px)`, filter: fast ? `blur(${frame < at ? 4 : (1 - k) * 5}px)` : undefined }}>
-        {Array.from({ length: 60 }, (_, i) => (
+      {/* the strip repeats every 10 digits: show the position modulo 10 (seamless) */}
+      <div style={{ transform: `translateY(${-(10 + (((p % 10) + 10) % 10)) * size}px)`, filter: fast ? `blur(${frame < at ? 4 : (1 - k) * 5}px)` : undefined }}>
+        {Array.from({ length: 22 }, (_, i) => (
           <div key={i} style={{ height: size, lineHeight: 1, textAlign: "center", ...fill }}>
             {i % 10}
           </div>
@@ -80,7 +81,8 @@ const NumberLayer: React.FC<{ frame: number }> = ({ frame }) => (
 );
 
 /** Slot-machine number for any figure ("4 713 669", "1812"): digits spin from `from`, land one by one from `at` (step frames apart) */
-export const SlotNumber: React.FC<{ frame: number; text: string; from: number; at: number; step?: number; size: number; top: number; left?: number; color?: [string, string]; style?: React.CSSProperties }> = ({ frame, text, from, at, step = 6, size, top, left, color = ["#34B98C", P.main], style }) => {
+/** lands = landing frame of every digit (overrides at + k * step), e.g. synced to the spoken number */
+export const SlotNumber: React.FC<{ frame: number; text: string; from: number; at: number; step?: number; lands?: number[]; settle?: number; size: number; top: number; left?: number; color?: [string, string]; style?: React.CSSProperties }> = ({ frame, text, from, at, step = 6, lands, settle = 34, size, top, left, color = ["#34B98C", P.main], style }) => {
   const fill: React.CSSProperties = { color: "transparent", backgroundImage: `linear-gradient(180deg, ${color[0]} 0%, ${color[1]} 70%)`, WebkitBackgroundClip: "text", backgroundClip: "text" };
   let d = 0;
   return (
@@ -88,7 +90,7 @@ export const SlotNumber: React.FC<{ frame: number; text: string; from: number; a
       {text.split("").map((ch, i) => {
         if (!/\d/.test(ch)) return <div key={i} style={{ width: size * (ch === " " ? 0.2 : 0.26), height: size, lineHeight: 1, ...fill }}>{ch === " " ? "" : ch}</div>;
         const k = d++;
-        return <Digit key={i} frame={Math.max(frame, from)} at={at + k * step} to={Number(ch)} phase={k * 3.7} size={size} fill={fill} />;
+        return <Digit key={i} frame={Math.max(frame, from)} at={lands?.[k] ?? at + k * step} to={Number(ch)} phase={k * 3.7} size={size} fill={fill} from={from} settle={settle} />;
       })}
     </div>
   );

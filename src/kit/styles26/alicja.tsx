@@ -61,25 +61,32 @@ const Tape: React.FC<{ x: number; y: number; w: number; rot: number; color?: str
 
 const CHIPS = ["#FFF8EA", "#E9B860", "#CFAE82", "#FFFFFF", "#F3D9A4", "#3B2610"];
 /** a word of cut-paper letters, each slapped on (stop-motion, no overshoot) */
-const CutWord: React.FC<{ frame: number; text: string; at: number; step?: number; size: number; seed: number; style?: React.CSSProperties }> = ({ frame, text, at, step = 4, size, seed, style }) => (
-  <div style={{ display: "flex", alignItems: "flex-end", flexWrap: "wrap", gap: size * 0.06, ...style }}>
-    {text.split("").map((ch, i) => {
-      if (ch === " ") return <div key={i} style={{ width: size * 0.32 }} />;
-      const t = onTwos(frame) - (at + i * step);
-      if (t < 0) return null;
-      const k = Math.min(1, t / 6);
-      const bg = CHIPS[Math.floor(rand(seed + i) * CHIPS.length)];
-      const dark = bg === "#3B2610";
-      const hand = rand(seed + i * 3) > 0.62;
-      const rot = (rand(seed + i * 7) - 0.5) * 14;
-      return (
-        <div key={i} style={{ background: bg, padding: `${size * 0.04}px ${size * 0.1}px ${size * 0.02}px`, transform: `rotate(${rot}deg) translateY(${(rand(seed + i * 11) - 0.5) * size * 0.12}px) scale(${lerp(1.25, 1, k)})`, opacity: k > 0 ? 1 : 0, clipPath: torn(seed * 7 + i, 4), boxShadow: "0 3px 0 rgba(60,35,10,0.08)", filter: "drop-shadow(0 8px 10px rgba(80,50,10,0.18))" }}>
-          <span style={{ fontFamily: hand ? `${HAND}, cursive` : `${GEIST}, sans-serif`, fontWeight: hand ? 700 : 800, fontSize: hand ? size * 1.08 : size, lineHeight: 1, letterSpacing: "-0.02em", color: dark ? PAPER : ch.match(/[әөүҗңһ]/i) ? P.main : INK, display: "block" }}>{ch}</span>
+const CutWord: React.FC<{ frame: number; text: string; at: number; step?: number; size: number; seed: number; style?: React.CSSProperties }> = ({ frame, text, at, step = 4, size, seed, style }) => {
+  let n = 0;
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", flexWrap: "wrap", columnGap: size * 0.32, rowGap: size * 0.12, ...style }}>
+      {text.split(" ").map((word, wi) => (
+        <div key={wi} style={{ display: "flex", alignItems: "flex-end", gap: size * 0.06, flexWrap: "nowrap" }}>
+          {word.split("").map((ch) => {
+            const i = n++;
+            const t = onTwos(frame) - (at + i * step);
+            if (t < 0) return null;
+            const k = Math.min(1, t / 6);
+            const bg = CHIPS[Math.floor(rand(seed + i) * CHIPS.length)];
+            const dark = bg === "#3B2610";
+            const hand = rand(seed + i * 3) > 0.62;
+            const rot = (rand(seed + i * 7) - 0.5) * 14;
+            return (
+              <div key={i} style={{ background: bg, padding: `${size * 0.04}px ${size * 0.1}px ${size * 0.02}px`, transform: `rotate(${rot}deg) translateY(${(rand(seed + i * 11) - 0.5) * size * 0.12}px) scale(${lerp(1.25, 1, k)})`, opacity: k > 0 ? 1 : 0, clipPath: torn(seed * 7 + i, 4), boxShadow: "0 3px 0 rgba(60,35,10,0.08)", filter: "drop-shadow(0 8px 10px rgba(80,50,10,0.18))" }}>
+                <span style={{ fontFamily: hand ? `${HAND}, cursive` : `${GEIST}, sans-serif`, fontWeight: hand ? 700 : 800, fontSize: hand ? size * 1.08 : size, lineHeight: 1, letterSpacing: "-0.02em", color: dark ? PAPER : ch.match(/[әөүҗңһ]/i) ? P.main : INK, display: "block" }}>{ch}</span>
+              </div>
+            );
+          })}
         </div>
-      );
-    })}
-  </div>
-);
+      ))}
+    </div>
+  );
+};
 
 /** handwriting that writes itself word by word (each word revealed left to right, on twos) */
 const Handwrite: React.FC<{ frame: number; words: { f: number; w: string }[]; size: number; color?: string; style?: React.CSSProperties }> = ({ frame, words, size, color = INK, style }) => (

@@ -229,7 +229,8 @@ export const kamilyaScene = (frame: number, [a, b]: readonly [number, number]): 
   return { opacity: Math.min(i, 1 - o), filter: blur > 0.2 ? `blur(${blur}px)` : undefined };
 };
 /** gold text without a shader (dates, small gilded words) */
-export const goldText: React.CSSProperties = { color: "transparent", backgroundImage: "linear-gradient(180deg, #F3D995 0%, #C8963A 45%, #F7E2A6 60%, #9E7128 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", filter: "drop-shadow(0 2px 1px rgba(90,60,20,0.35))" };
+/** (put blurIn / other filters on a wrapper: this style carries its own drop-shadow) */
+export const goldText: React.CSSProperties = { color: "transparent", backgroundImage: "linear-gradient(180deg, #E2B55E 0%, #A8742A 48%, #D6A445 66%, #7A5216 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", filter: "drop-shadow(0 2px 1px rgba(90,60,20,0.3))" };
 
 /** line art that draws itself (engraving): closed `shape` gets hatching inside, `lines` are drawn after it */
 export const LineArt: React.FC<{ frame: number; at: number; w: number; h: number; shape: string; lines?: string[]; hatch?: number; dur?: number; id: string; stroke?: number }> = ({ frame, at, w, h, shape, lines = [], hatch = 0.5, dur = 50, id, stroke = 4 }) => {
