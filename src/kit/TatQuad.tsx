@@ -1,6 +1,6 @@
 import React from "react";
 import { SPRING, lerp, springAt } from "../stage/motion";
-import { TatAvatar, type AvatarKey, type Emotion, type SpokenWord } from "./TatAvatar";
+import { TatAvatar, type AvatarKey, type Emotion, type SpeechProps, type SpokenWord } from "./TatAvatar";
 
 // @the_tatarverse hosts in one reel ("quad" series: four; relay finale: four or six), standing in a row along the bottom
 // edge, cut by it like TatAvatar. The left half looks right, the right half is mirrored and looks left - everyone faces the middle.
@@ -8,8 +8,8 @@ import { TatAvatar, type AvatarKey, type Emotion, type SpokenWord } from "./TatA
 // toward the middle. The others are smaller and listen (their own keys: listening / reaction poses).
 // Pose rules stay TatAvatar's: a key every ~1.5-2 s by meaning, never the same photo twice in a row.
 // Scene content stays above ~1380 px with four hosts (~1450 px with six): the speaker's pills float at ~1420-1600.
-/** style = extra per-frame style of the slot (e.g. a host's own entrance), applied around her bottom center */
-export type QuadSlot = { keys: AvatarKey[]; words: SpokenWord[]; dir: string; fit?: Partial<Record<Emotion, number>>; style?: React.CSSProperties };
+/** style = extra per-frame style of the slot (e.g. a host's own entrance), applied around her bottom center; speech = her own look of the spoken words */
+export type QuadSlot = { keys: AvatarKey[]; words: SpokenWord[]; dir: string; fit?: Partial<Record<Emotion, number>>; style?: React.CSSProperties; speech?: React.FC<SpeechProps> };
 export type QuadTurn = { from: number; who: number }; // who = slot index, -1 = nobody talks (all listen)
 
 /** row layout by the number of hosts: slot centers, speaker / listener scale, step toward the middle */
@@ -46,7 +46,7 @@ export const TatQuad: React.FC<{ frame: number; slots: readonly QuadSlot[]; turn
         const z = f > 0.5 ? 20 : Math.round(10 - Math.abs(h - (n - 1) / 2) * 2);
         return (
           <div key={h} style={{ position: "absolute", inset: 0, zIndex: z, ...s.style, transformOrigin: `${cx}px ${frameH}px` }}>
-            <TatAvatar frame={frame} keys={s.keys} words={s.words} cx={cx} scale={lerp(L.listen, L.talk, f)} frameW={frameW} frameH={frameH} mirror={!left} dir={s.dir} fit={s.fit} outline={outline} />
+            <TatAvatar frame={frame} keys={s.keys} words={s.words} cx={cx} scale={lerp(L.listen, L.talk, f)} frameW={frameW} frameH={frameH} mirror={!left} dir={s.dir} fit={s.fit} outline={outline} speech={s.speech} />
           </div>
         );
       })}

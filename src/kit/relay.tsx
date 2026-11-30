@@ -3,7 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ease, progress } from "../stage/motion";
 import { Camera, type CamKey, type Lens } from "./camera";
 import { ReelShell, type Range, type SceneDef, type Sfx, type Vo } from "./reel";
-import { AVATAR, TatAvatar, type AvatarKey, type SpokenWord, type Stance, type StanceKey } from "./TatAvatar";
+import { AVATAR, TatAvatar, type AvatarKey, type SpeechProps, type SpokenWord, type Stance, type StanceKey } from "./TatAvatar";
 import { TatQuad, type QuadSlot, type QuadTurn } from "./TatQuad";
 import { QUAD_FIT, type HostId } from "./quadFit";
 import { INK, PARAGRAPH } from "./design";
@@ -37,6 +37,12 @@ export type RelayFinale = {
   /** frame each host pops in */
   at: Partial<Record<HostId, number>>;
 };
+/** A host's look in the relay that replaces her preset (e.g. the style-2026 worlds, src/kit/styles26/look.ts):
+ *  Bg = her world behind the scenes, scene = transition of her scenes, host = her way in / out of the frame,
+ *  speech = how her spoken words leave her. Anything left out falls back to her preset. */
+export type HostMotion = { enter: (f: number, at: number) => React.CSSProperties; exit: (f: number, at: number) => React.CSSProperties };
+export type RelayLook = { Bg?: React.FC<{ frame: number }>; scene?: (frame: number, range: Range) => React.CSSProperties; host?: HostMotion; speech?: React.FC<SpeechProps> };
+
 export type RelayCfg = {
   lines: Line[];
   end: number;
@@ -49,6 +55,8 @@ export type RelayCfg = {
   finale?: RelayFinale;
   /** outline color of the hosts; null = none */
   outline?: string | null;
+  /** per-host looks over the presets (style-2026 relays: STYLE26_LOOK) */
+  look?: Partial<Record<HostId, RelayLook>>;
 };
 
 /** Camera manner of each host (new-v SKILL «Камера»): lens, float px, aperture */
@@ -84,12 +92,12 @@ const FALLBACK = {
   enter: (f: number, at: number): React.CSSProperties => ({ opacity: progress(f, at, at + 12) }),
   exit: (f: number, at: number): React.CSSProperties => ({ opacity: 1 - progress(f, at, at + 12) }),
 };
-const hostMotion = (h: HostId) => PRESETS[h].motion.host ?? FALLBACK;
+const hostMotion = (h: HostId, look?: Partial<Record<HostId, RelayLook>>) => look?.[h]?.host ?? PRESETS[h].motion.host ?? FALLBACK;
 const OUT = 30; // frames an exit may take
 
 /** the host's wrapper style at frame f for her visible intervals [enter, exit); null = she is not in the frame */
-const showStyle = (f: number, host: HostId, shows: Range[]): React.CSSProperties | null => {
-  const m = hostMotion(host);
+const showStyle = (f: number, host: HostId, shows: Range[], look?: Partial<Record<HostId, RelayLook>>): React.CSSProperties | null => {
+  const m = hostMotion(host, look);
   for (const [a, b] of shows) {
     if (f < a - 8 || f >= b + OUT) continue;
     const e = m.enter(f, a);
@@ -127,11 +135,17 @@ const HOST_OUT: Record<HostId, number> = { ahu: 10, kamilya: 24, alicja: 16, ays
 const BG_IN: Record<HostId, number> = { ahu: 8, kamilya: 24, alicja: 18, aysylu: 8, chulpan: 14 };
 
 export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
-  const { lines, end, music, musicLevel = [0.06, 0.12], segs, scenes, sfx, finale, outline = "#fff" } = cfg;
+  const { lines, end, music, musicLevel = [0.06, 0.12], segs, scenes, sfx, finale, outline = "#fff", look } = cfg;
   const vo: Vo[] = React.useMemo(() => lines.map(({ src, from, dur }) => ({ src, from, dur })), [lines]);
   const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(({ range, El }) => ({ range, El })), [scenes]);
   const hostOf = React.useMemo(() => new Map(scenes.map((s) => [`${s.range[0]}:${s.range[1]}`, s.host])), [scenes]);
-  const transition = React.useCallback((frame: number, range: Range) => PRESETS[hostOf.get(`${range[0]}:${range[1]}`) ?? "ahu"].motion.scene(frame, range), [hostOf]);
+  const transition = React.useCallback(
+    (frame: number, range: Range) => {
+      const h = hostOf.get(`${range[0]}:${range[1]}`) ?? "ahu";
+      return (look?.[h]?.scene ?? PRESETS[h].motion.scene)(frame, range);
+    },
+    [hostOf, look],
+  );
 
   // per segment: visible intervals, her words while she is in the frame, early first key
   const segData = React.useMemo(
@@ -169,27 +183,28 @@ export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
           const t = i === 0 ? 1 : ease.inOut(progress(frame, a - len / 2, a + len / 2));
           const next = segs[i + 1];
           if (t <= 0 || (next && frame >= next.range[0] + BG_IN[next.host] / 2)) return null;
+          const W = look?.[s.host]?.Bg;
           const B = PRESETS[s.host].Bg;
           return (
             <AbsoluteFill key={i} style={{ opacity: t }}>
-              <B pal={s.pal} />
+              {W ? <W frame={frame} /> : <B pal={s.pal} />}
             </AbsoluteFill>
           );
         })}
       </>
     );
-  }, [segs]);
+  }, [segs, look]);
 
   const Hosts: React.FC<{ frame: number }> = React.useCallback(
     ({ frame }) => (
       <>
         {segData.map(({ seg, shows, words, keys, stances }) => {
-          const st = showStyle(frame, seg.host, shows);
+          const st = showStyle(frame, seg.host, shows, look);
           if (!st) return null;
           const cx = SIDE_X[stanceAt(stances, frame)];
           return (
             <AbsoluteFill key={seg.range[0]} style={{ ...st, transformOrigin: `${cx}px 1920px` }}>
-              <TatAvatar frame={frame} keys={keys} words={words} stances={stances} dir={`quad/${seg.host}`} fit={QUAD_FIT[seg.host]} outline={outline ?? undefined} />
+              <TatAvatar frame={frame} keys={keys} words={words} stances={stances} dir={`quad/${seg.host}`} fit={QUAD_FIT[seg.host]} outline={outline ?? undefined} speech={look?.[seg.host]?.speech} />
             </AbsoluteFill>
           );
         })}
@@ -204,14 +219,15 @@ export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
                 words: fin.words[h],
                 dir: `quad/${h}`,
                 fit: QUAD_FIT[h],
-                style: frame < (finale.at[h] ?? finale.range[0]) - 8 ? { opacity: 0 } : hostMotion(h).enter(frame, finale.at[h] ?? finale.range[0]),
+                style: frame < (finale.at[h] ?? finale.range[0]) - 8 ? { opacity: 0 } : hostMotion(h, look).enter(frame, finale.at[h] ?? finale.range[0]),
+                speech: look?.[h]?.speech,
               }),
             )}
           />
         )}
       </>
     ),
-    [segData, finale, fin, outline],
+    [segData, finale, fin, outline, look],
   );
 
   return (
