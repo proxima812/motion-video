@@ -1,5 +1,6 @@
 // Many stills of one composition in a single bundle + browser session (much faster than `remotion still` per frame).
-//   node scripts/stills.mjs <CompositionId> <outDir> <frame> [frame ...] [--props='{"name":"preset-aysylu-fuchsia"}']   -> <outDir>/f<frame>.jpg
+//   node scripts/stills.mjs <CompositionId> <outDir> <frame> [frame ...] [--props='{"name":"preset-aysylu-fuchsia"}'] [--entry=src/kit/styles26/preview.tsx]   -> <outDir>/f<frame>.jpg
+// --entry = another registerRoot file (light entries bundle only what they need: fewer fonts, faster first frame)
 // Mirrors remotion.config.ts (Tailwind v4, "@/..." alias, ANGLE GL) - keep in sync if the config changes.
 import path from "node:path";
 import { mkdirSync } from "node:fs";
@@ -9,8 +10,9 @@ import { enableTailwind } from "@remotion/tailwind-v4";
 
 const argv = process.argv.slice(2);
 const propsArg = argv.find((a) => a.startsWith("--props="));
+const entryArg = argv.find((a) => a.startsWith("--entry="));
 const inputProps = propsArg ? JSON.parse(propsArg.slice("--props=".length)) : {};
-const [id, outDir, ...rest] = argv.filter((a) => a !== propsArg);
+const [id, outDir, ...rest] = argv.filter((a) => a !== propsArg && a !== entryArg);
 const frames = rest.flatMap((a) => a.split(/[\s,]+/)).filter(Boolean); // zsh passes "$FR" as one word
 if (!id || !outDir || !frames.length) {
   console.error("usage: node scripts/stills.mjs <CompositionId> <outDir> <frame> [frame ...]");
@@ -18,18 +20,20 @@ if (!id || !outDir || !frames.length) {
 }
 mkdirSync(outDir, { recursive: true });
 const serveUrl = await bundle({
-  entryPoint: path.resolve("src/index.ts"),
+  entryPoint: path.resolve(entryArg ? entryArg.slice("--entry=".length) : "src/index.ts"),
   webpackOverride: (config) => {
     const c = enableTailwind(config);
     return { ...c, resolve: { ...c.resolve, alias: { ...(c.resolve?.alias ?? {}), "@": path.resolve("src") } } };
   },
 });
 const chromiumOptions = { gl: "angle" };
+// the catalog loads many Google Fonts + WebGL shaders: give the first frame time (default 30 s is too short)
+const timeoutInMilliseconds = 180000;
 const browser = await openBrowser("chrome", { chromiumOptions });
-const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser, chromiumOptions });
+const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser, chromiumOptions, timeoutInMilliseconds });
 for (const fr of frames.map(Number)) {
   const t = Date.now();
-  await renderStill({ composition, serveUrl, inputProps, frame: fr, output: path.join(outDir, `f${fr}.jpg`), imageFormat: "jpeg", jpegQuality: 88, puppeteerInstance: browser, chromiumOptions, overwrite: true });
+  await renderStill({ composition, serveUrl, inputProps, frame: fr, output: path.join(outDir, `f${fr}.jpg`), imageFormat: "jpeg", jpegQuality: 88, puppeteerInstance: browser, chromiumOptions, overwrite: true, timeoutInMilliseconds });
   console.log(`f${fr} ${Date.now() - t} ms`);
 }
 await browser.close({ silent: true });
