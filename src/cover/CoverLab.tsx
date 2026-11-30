@@ -29,7 +29,7 @@ export const SAFE = { l: 35, t: 335, w: 1010, h: 1250 };
 
 /* ───────── shared pieces ───────── */
 
-export type Host = "ahu" | "alicja" | "kamilya" | "alsu";
+export type Host = "ahu" | "alicja" | "kamilya" | "alsu" | "aysylu" | "chulpan";
 export const Avatar: React.FC<{ host: Host; pose: string; h?: number; x?: number; mirror?: boolean; sticker?: string; glow?: string }> = ({ host, pose, h = 900, x = 540, mirror, sticker, glow }) => {
   const o = 6;
   const outline = sticker ? [`${o}px 0`, `-${o}px 0`, `0 ${o}px`, `0 -${o}px`, `${o}px ${o}px`, `-${o}px -${o}px`, `${o}px -${o}px`, `-${o}px ${o}px`].map((d) => `drop-shadow(${d} 0 ${sticker})`).join(" ") : "";

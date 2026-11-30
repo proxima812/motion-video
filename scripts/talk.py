@@ -1,5 +1,5 @@
 # Voice for the @the_tatarverse "talk" series (voice message + dialog of Ahu and Alicja).
-# video/N-*/субтитры.txt: one line per reply, "who: [tags] text", who = ahu | alicja | man | kamilya | alsu (quad series).
+# video/N-*/субтитры.txt: one line per reply, "who: [tags] text", who = ahu | alicja | man | kamilya | alsu | aysylu | chulpan.
 #   python3 scripts/talk.py N gen [3 5]   - Eleven v4 with timestamps -> public/vN/vo/raw/l<i>.mp3 + .json (all lines or the listed)
 #   python3 scripts/talk.py N build [tempo] - trim silence (+ tempo: one value, or per host "ahu=1.06,alsu=1.08", others 1.0),
 #                                            "voice message" filter on man lines,
@@ -10,7 +10,9 @@ sys.stdout.reconfigure(encoding="utf-8")  # Windows console: printing "ә" must 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N, cmd = sys.argv[1], sys.argv[2]
 VOICE = {"ahu": "xyqF3vGMQlPk3e7yA4DI", "alicja": "iCzRDxXsrROcDYzWimM9", "man": "9AjtU6o19uipv7QL8dLL",
-         "kamilya": "Phc1KhVrCoW3CD0K7bUS", "alsu": "YjESejviApN7SHrbfnA2"}
+         "kamilya": "Phc1KhVrCoW3CD0K7bUS", "alsu": "YjESejviApN7SHrbfnA2",
+         # female Turkic voices (Voice Library, eleven_v4 verified for ru): Aysylu - Jasmine (Kazakh accent), Chulpan - Mishki (Tatar accent)
+         "aysylu": "tj9wwIq7s2HekkDfg1KH", "chulpan": "Jhqrj1kYppTq06Kj3KFa"}
 # stability per voice (similarity_boost 0.75 for all): the man calmer, Alsu the liveliest
 STAB = {"man": 0.6, "alsu": 0.4}
 folder = [d for d in glob.glob(os.path.join(root, f"video/{N}-*")) if os.path.isdir(d)][0]

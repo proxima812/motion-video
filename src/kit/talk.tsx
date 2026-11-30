@@ -5,7 +5,7 @@ import { SPRING, ease, progress, springAt } from "../stage/motion";
 import { K, ReelShell, type Range, type SceneDef, type Sfx, type Vo } from "./reel";
 import { TatDuo, type DuoHost, type Turn } from "./TatDuo";
 import { TatQuad, type QuadSlot, type QuadTurn } from "./TatQuad";
-import { QUAD_FIT, type QuadHost } from "./quadFit";
+import { QUAD_FIT, type HostId, type QuadHost } from "./quadFit";
 import { TatAvatar, type AvatarKey, type Emotion, type SpokenWord, type StanceKey } from "./TatAvatar";
 import { DotOrbitBg, type DotOrbitVariant } from "./DotOrbitBg";
 import { HEADING, INK, NUMBER, PARAGRAPH, SURFACE } from "./design";
@@ -20,7 +20,7 @@ const STRIKE_RED = K.red;
 // Both hosts stay on screen (TatDuo): Ahu left, Alicja right; while the voice message plays both listen.
 // Voice + timings: scripts/talk.py N gen|build -> src/vN/lines.ts (LINES). Scenes find their beats by word: at(L, 3, "тенденциях").
 
-export type Who = "ahu" | "alicja" | "man" | "kamilya" | "alsu";
+export type Who = "ahu" | "alicja" | "man" | "kamilya" | "alsu" | "aysylu" | "chulpan";
 export type Line = { src: string; who: Who; from: number; dur: number; words: { f: number; w: string }[] };
 
 /** Frame of the n-th `word` in line `i` (1-based): case-insensitive exact match, else prefix match */
@@ -226,8 +226,8 @@ export type SoloCfg = {
   T: Palette;
   bg: DotOrbitVariant;
   music: string;
-  /** the host; her photos come from public/quad/<host>/ */
-  host: QuadHost;
+  /** the host; her photos come from public/quad/<host>/ (anime90 only for the four quad hosts) */
+  host: HostId;
   keys: AvatarKey[];
   /** optional side changes (TatAvatar stances): right / left / center */
   stances?: StanceKey[];
@@ -246,7 +246,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
   const { lines, end, T, bg, music, host, keys, stances, nods: n = [], scenes, sfx, look, musicLevel = [0.045, 0.11] } = cfg;
   const anime = look === "anime90";
   const P = look === true ? PRESETS[host] : null;
-  const animePalette = anime ? anime90Palette(host) : null;
+  const animePalette = anime ? anime90Palette(host as QuadHost) : null;
   const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(([range, El]) => ({ range, El: drift(El, range, anime ? 0 : P?.motion.drift) })), [scenes, P, anime]);
   const words = React.useMemo(() => [...lines.flatMap((l) => l.words), ...nods(n)], [lines, n]);
   const Host: React.FC<{ frame: number }> = React.useCallback(
@@ -259,7 +259,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
         dir={`quad/${host}`}
         fit={QUAD_FIT[host]}
         scale={anime ? 1.25 : 1}
-        drawing={anime ? (emotion) => anime90Sprite(host, emotion) : undefined}
+        drawing={anime ? (emotion) => anime90Sprite(host as QuadHost, emotion) : undefined}
       />
     ),
     [keys, words, stances, host, anime],
