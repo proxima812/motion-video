@@ -13,7 +13,8 @@ VOICE = {"ahu": "xyqF3vGMQlPk3e7yA4DI", "alicja": "iCzRDxXsrROcDYzWimM9", "man":
          "kamilya": "Phc1KhVrCoW3CD0K7bUS",
          # female Turkic voices (Voice Library, eleven_v4 verified for ru): Aysylu - Jasmine (Kazakh accent), Chulpan - Mishki (Tatar accent)
          "aysylu": "tj9wwIq7s2HekkDfg1KH", "chulpan": "Jhqrj1kYppTq06Kj3KFa"}
-# stability per voice (similarity_boost 0.75 for all): the man calmer
+# stability per voice (similarity_boost 0.75 for all): hosts 0.4 = lively emotions (new-v elevenlabs.md «Живые эмоции»),
+# the man in the voice message calmer; "who@0.35: text" or "who@0.5: text" overrides one line
 STAB = {"man": 0.6}
 folder = [d for d in glob.glob(os.path.join(root, f"video/{N}-*")) if os.path.isdir(d)][0]
 rows = [l.strip() for l in open(os.path.join(folder, "субтитры.txt"), encoding="utf-8") if l.strip()]
@@ -21,17 +22,17 @@ lines, gaps = [], {}
 for r in rows:
     who, text = r.split(":", 1)
     if who == "gap": gaps[len(lines)] = int(text); continue
-    lines.append((who.strip(), text.strip()))
+    who, _, st = who.strip().partition("@")
+    lines.append((who, text.strip(), float(st) if st else None))
 vo = os.path.join(root, f"public/v{N}/vo")
 os.makedirs(f"{vo}/raw", exist_ok=True)
 
 if cmd == "gen":
     env = dict(l.strip().split("=", 1) for l in open(os.path.join(root, ".env"), encoding="utf-8") if "=" in l)
     only = set(sys.argv[3:])
-    for i, (who, text) in enumerate(lines, 1):
+    for i, (who, text, line_st) in enumerate(lines, 1):
         if only and str(i) not in only: continue
-        # the man is calmer and steadier; the hosts a bit livelier
-        st = STAB.get(who, 0.5)
+        st = line_st if line_st is not None else STAB.get(who, 0.4)
         body = json.dumps({"text": text, "model_id": "eleven_v4", "language_code": "ru",
                            "voice_settings": {"stability": st, "similarity_boost": 0.75}}).encode()
         req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE[who]}/with-timestamps?output_format=mp3_44100_192",
@@ -45,9 +46,9 @@ if cmd == "build":
     tempo = sys.argv[3] if len(sys.argv) > 3 else "1.0"
     if "=" in tempo:  # per host: every line gets its host's tempo
         per = dict(kv.split("=") for kv in tempo.split(","))
-        tempo = ",".join(per.get(who, "1.0") for who, _ in lines)
+        tempo = ",".join(per.get(who, "1.0") for who, *_ in lines)
     subprocess.run([sys.executable, os.path.join(root, "scripts/trim-vo.py"), N, tempo], check=True, cwd=root)
-    for i, (who, _) in enumerate(lines, 1):
+    for i, (who, *_) in enumerate(lines, 1):
         if who != "man": continue
         # a phone voice message: no lows, softened highs, a little room; zero-latency filters keep the timings
         tmp = f"{vo}/l{i}.tmp.mp3"
@@ -56,7 +57,7 @@ if cmd == "build":
                         "-b:a", "192k", tmp], check=True)
         os.replace(tmp, f"{vo}/l{i}.mp3")
     f, out = 8, []
-    for i, (who, _) in enumerate(lines, 1):
+    for i, (who, *_) in enumerate(lines, 1):
         d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"{vo}/l{i}.mp3"]))
         dur = round(d * 60)
         a = json.load(open(f"{vo}/l{i}.json", encoding="utf-8"))
