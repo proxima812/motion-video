@@ -184,6 +184,10 @@ export type TextImageSpec = {
   left?: number;
   /** shrink the font so the widest line fits the image width */
   fit?: boolean;
+  /** fill the image first (e.g. white for dithering) */
+  bg?: string;
+  /** vertical gradient fill of the text instead of `color` */
+  gradient?: [string, string];
 };
 
 const textCache = new Map<string, Promise<HTMLImageElement>>();
@@ -215,7 +219,16 @@ export const useTextImage = (spec: TextImageSpec): HTMLImageElement | null => {
             spacing(size);
           }
         }
-        ctx.fillStyle = spec.color ?? "#000";
+        if (spec.bg) {
+          ctx.fillStyle = spec.bg;
+          ctx.fillRect(0, 0, spec.w, spec.h);
+        }
+        if (spec.gradient) {
+          const g = ctx.createLinearGradient(0, 0, 0, spec.h);
+          g.addColorStop(0, spec.gradient[0]);
+          g.addColorStop(1, spec.gradient[1]);
+          ctx.fillStyle = g;
+        } else ctx.fillStyle = spec.color ?? "#000";
         ctx.textBaseline = "top";
         ctx.textAlign = spec.align === "center" ? "center" : "left";
         const lh = (spec.lineHeight ?? 1) * size;
