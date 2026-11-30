@@ -43,7 +43,7 @@ const PROPS = Object.keys(BASE) as (keyof CamState)[];
 /**
  * Camera ease. glide = in-out (every move), settle = fast start + long tail (arrivals, reveals),
  * whip = very fast middle (whip pans, with motion blur), cut = jump, linear = constant drift,
- * spring = critically damped (inertia, no overshoot), pop = overshoot (only Алсу's preset).
+ * spring = critically damped (inertia, no overshoot), pop = overshoot (bouncy, use sparingly).
  */
 export type CamEase = "glide" | "settle" | "whip" | "cut" | "linear" | "spring" | "pop";
 const whipEase = cubicBezier(0.85, 0, 0.15, 1);

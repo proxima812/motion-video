@@ -11,7 +11,7 @@ import { DotOrbitBg, type DotOrbitVariant } from "./DotOrbitBg";
 import { HEADING, INK, NUMBER, PARAGRAPH, SURFACE } from "./design";
 import { Mark, Strike } from "../catalog/own/text";
 import { PRESETS } from "./presets";
-import { ANIME90, anime90Palette, anime90Sprite } from "./presets/anime90";
+import { ANIME90, anime90Palette, anime90Sprite, type AnimeHost } from "./presets/anime90";
 
 const STRIKE_RED = K.red;
 
@@ -20,7 +20,7 @@ const STRIKE_RED = K.red;
 // Both hosts stay on screen (TatDuo): Ahu left, Alicja right; while the voice message plays both listen.
 // Voice + timings: scripts/talk.py N gen|build -> src/vN/lines.ts (LINES). Scenes find their beats by word: at(L, 3, "тенденциях").
 
-export type Who = "ahu" | "alicja" | "man" | "kamilya" | "alsu" | "aysylu" | "chulpan";
+export type Who = "ahu" | "alicja" | "man" | "kamilya" | "aysylu" | "chulpan";
 export type Line = { src: string; who: Who; from: number; dur: number; words: { f: number; w: string }[] };
 
 /** Frame of the n-th `word` in line `i` (1-based): case-insensitive exact match, else prefix match */
@@ -42,7 +42,7 @@ const wordsOf = (lines: Line[], who: Who): SpokenWord[] => lines.filter((l) => l
 const nods = (frames: number[]): SpokenWord[] => frames.map((f) => ({ f, w: "" }));
 
 /** Accent triple + light neutrals, one palette per reel (the cover takes it too) */
-export type Palette = { main: string; vivid: string; glow: string; pale: string; plate: string; gray: string; muted: string; /** loud background (host preset Alsu) */ bright?: string };
+export type Palette = { main: string; vivid: string; glow: string; pale: string; plate: string; gray: string; muted: string; /** loud background for sticker-like moments (optional) */ bright?: string };
 const Ctx = React.createContext<Palette | null>(null);
 export const usePalette = () => {
   const c = React.useContext(Ctx);
@@ -218,7 +218,7 @@ const drift = (El: React.FC<{ frame: number }>, [a, b]: Range, amount = 0.035): 
   return D;
 };
 
-/* ───────── Solo: one host per reel (Ahu / Alicja / Kamilya / Alsu in turns), short light-humor monologue ───────── */
+/* ───────── Solo: one host per reel (Ahu / Alicja / Kamilya / Aysylu / Chulpan in turns), short light-humor monologue ───────── */
 
 export type SoloCfg = {
   lines: Line[];
@@ -226,7 +226,7 @@ export type SoloCfg = {
   T: Palette;
   bg: DotOrbitVariant;
   music: string;
-  /** the host; her photos come from public/quad/<host>/ (anime90 only for the four quad hosts) */
+  /** the host; her photos come from public/quad/<host>/ (anime90 only for Ahu / Alicja / Kamilya) */
   host: HostId;
   keys: AvatarKey[];
   /** optional side changes (TatAvatar stances): right / left / center */
@@ -246,7 +246,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
   const { lines, end, T, bg, music, host, keys, stances, nods: n = [], scenes, sfx, look, musicLevel = [0.045, 0.11] } = cfg;
   const anime = look === "anime90";
   const P = look === true ? PRESETS[host] : null;
-  const animePalette = anime ? anime90Palette(host as QuadHost) : null;
+  const animePalette = anime ? anime90Palette(host as AnimeHost) : null;
   const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(([range, El]) => ({ range, El: drift(El, range, anime ? 0 : P?.motion.drift) })), [scenes, P, anime]);
   const words = React.useMemo(() => [...lines.flatMap((l) => l.words), ...nods(n)], [lines, n]);
   const Host: React.FC<{ frame: number }> = React.useCallback(
@@ -259,7 +259,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
         dir={`quad/${host}`}
         fit={QUAD_FIT[host]}
         scale={anime ? 1.25 : 1}
-        drawing={anime ? (emotion) => anime90Sprite(host as QuadHost, emotion) : undefined}
+        drawing={anime ? (emotion) => anime90Sprite(host as AnimeHost, emotion) : undefined}
       />
     ),
     [keys, words, stances, host, anime],
@@ -275,7 +275,7 @@ export const SoloReel: React.FC<{ cfg: SoloCfg }> = ({ cfg }) => {
   );
 };
 
-/* ───────── Quad: four hosts (Ahu, Alicja, Kamilya, Alsu), short light-humor sketches ───────── */
+/* ───────── Quad: four hosts (any four of Ahu, Alicja, Kamilya, Aysylu, Chulpan), short light-humor sketches ───────── */
 
 export type QuadCfg = {
   lines: Line[];
@@ -285,7 +285,7 @@ export type QuadCfg = {
   music: string;
   /** left to right; each host's photos come from public/quad/<host>/ */
   order: readonly [QuadHost, QuadHost, QuadHost, QuadHost];
-  keys: Record<QuadHost, AvatarKey[]>;
+  keys: Partial<Record<QuadHost, AvatarKey[]>>;
   /** silent nods of the listeners (frames) */
   nods?: Partial<Record<QuadHost, number[]>>;
   scenes: TalkScene[];
@@ -297,7 +297,7 @@ export const QuadReel: React.FC<{ cfg: QuadCfg }> = ({ cfg }) => {
   const { lines, end, T, bg, music, order, keys, nods: n = {}, scenes, sfx } = cfg;
   const scenesDef: SceneDef[] = React.useMemo(() => scenes.map(([range, El]) => ({ range, El: drift(El, range) })), [scenes]);
   const slots: QuadSlot[] = React.useMemo(
-    () => order.map((h) => ({ keys: keys[h], words: [...wordsOf(lines, h), ...nods(n[h] ?? [])], dir: `quad/${h}`, fit: QUAD_FIT[h] })),
+    () => order.map((h) => ({ keys: keys[h] ?? [], words: [...wordsOf(lines, h), ...nods(n[h] ?? [])], dir: `quad/${h}`, fit: QUAD_FIT[h] })),
     [lines, order, keys, n],
   );
   const turns: QuadTurn[] = React.useMemo(() => lines.map((l) => ({ from: l.from, who: order.indexOf(l.who as QuadHost) })), [lines, order]);

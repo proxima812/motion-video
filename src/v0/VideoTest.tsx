@@ -87,7 +87,7 @@ const SCENES: Scene[] = [
     len: 260,
     El: () => (
       <Remocn>
-        <TestimonialStack theme="light" accent={ACCENT} title="Что говорят" framesPerQuote={60} quotes={[{ text: "Нашла центр в Берлине за минуту", highlight: "за минуту", name: "Алсу", role: "Берлин", stars: 5 }, { text: "Все общины в одном месте", highlight: "в одном месте", name: "Рустем", role: "Сиэтл", stars: 5 }, { text: "Наш клуб добавили за день", highlight: "за день", name: "Ильдар", role: "Казань", stars: 5 }]} />
+        <TestimonialStack theme="light" accent={ACCENT} title="Что говорят" framesPerQuote={60} quotes={[{ text: "Нашла центр в Берлине за минуту", highlight: "за минуту", name: "Айгуль", role: "Берлин", stars: 5 }, { text: "Все общины в одном месте", highlight: "в одном месте", name: "Рустем", role: "Сиэтл", stars: 5 }, { text: "Наш клуб добавили за день", highlight: "за день", name: "Ильдар", role: "Казань", stars: 5 }]} />
       </Remocn>
     ),
   },
@@ -97,7 +97,7 @@ const SCENES: Scene[] = [
     El: () => (
       <Remocn>
         <ScaleFill k={1.22}>
-          <GitHubSponsors theme="light" accentColor="#FF3040" thanks="Спасибо вам" caption="за подписку и поддержку" cta="Подписаться" link="instagram.com/the_tatarverse" sponsors={["alsu", "rustem", "ildar", "gulnara", "timur", "dinara", "aidar", "leysan", "kamil", "regina", "marat", "elvira", "azat", "nailya", "ruslan", "liliya", "bulat", "alina"].map((login) => ({ login, avatarUrl: "" }))} />
+          <GitHubSponsors theme="light" accentColor="#FF3040" thanks="Спасибо вам" caption="за подписку и поддержку" cta="Подписаться" link="instagram.com/the_tatarverse" sponsors={["aigul", "rustem", "ildar", "gulnara", "timur", "dinara", "aidar", "leysan", "kamil", "regina", "marat", "elvira", "azat", "nailya", "ruslan", "liliya", "bulat", "alina"].map((login) => ({ login, avatarUrl: "" }))} />
         </ScaleFill>
       </Remocn>
     ),

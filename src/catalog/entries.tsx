@@ -188,7 +188,7 @@ const WALL_WORDS: WallWord[] = [
   { text: "Игры", icon: "🎲" },
 ];
 const CURSOR_CARDS: CursorCard[] = [
-  { title: "Сабантуй 2027", sub: "Таблица", icon: CalendarDays, tint: "#E3F3EA", who: "Алсу", color: "#2F6FE0", x: 340, y: 520 },
+  { title: "Сабантуй 2027", sub: "Таблица", icon: CalendarDays, tint: "#E3F3EA", who: "Чулпан", color: "#2F6FE0", x: 340, y: 520 },
   { title: "Словарь", sub: "PDF", icon: BookOpen, tint: "#FBE7E1", who: "Камиля", color: "#B33A3A", x: 740, y: 690 },
   { title: "Песни на вечер", sub: "Плейлист", icon: Music, tint: "#EEE7FA", who: "Алия", color: "#6E33CC", x: 330, y: 1250 },
   { title: "Афиша", sub: "Notion", icon: Newspaper, tint: "#FFF3D6", who: "Ильдар", color: "#1D8F5A", x: 740, y: 1420 },
@@ -245,8 +245,8 @@ const CamDemo: React.FC<{ frame: number; keys: CamKey[]; lens?: Lens; float?: nu
   </Camera>
 );
 // Relay (kit/relay): each host comes into the frame her own way (preset motion.host), white sticker outline; then all four in a row
-const RELAY_ORDER: QuadHost[] = ["ahu", "kamilya", "alsu", "alicja"];
-const RELAY_POSE: Record<QuadHost, Emotion> = { ahu: "point-up", kamilya: "hand-on-heart", alsu: "victory", alicja: "heart-hands" };
+const RELAY_ORDER: QuadHost[] = ["ahu", "kamilya", "chulpan", "alicja"];
+const RELAY_POSE: Partial<Record<QuadHost, Emotion>> = { ahu: "point-up", kamilya: "hand-on-heart", chulpan: "victory", alicja: "heart-hands" };
 const RELAY_SEG = 80;
 const RelayDemo: React.FC<{ frame: number }> = ({ frame }) => {
   const i = Math.floor(frame / RELAY_SEG);
@@ -261,7 +261,7 @@ const RelayDemo: React.FC<{ frame: number }> = ({ frame }) => {
         <P.Bg pal={P.palettes[0]} />
         <P.Title text={`*${P.name}* ${P.role}`} frame={frame} at={a + 8} pal={P.palettes[0]} size={96} top={300} />
         <AbsoluteFill style={{ ...st, transformOrigin: "370px 1920px" }}>
-          <TatAvatar frame={frame} keys={[{ at: -60, e: RELAY_POSE[h] }]} dir={`quad/${h}`} fit={QUAD_FIT[h]} stances={[{ at: 0, s: "right" }]} outline="#fff" />
+          <TatAvatar frame={frame} keys={[{ at: -60, e: RELAY_POSE[h] ?? "neutral" }]} dir={`quad/${h}`} fit={QUAD_FIT[h]} stances={[{ at: 0, s: "right" }]} outline="#fff" />
         </AbsoluteFill>
       </>
     );
@@ -272,7 +272,7 @@ const RelayDemo: React.FC<{ frame: number }> = ({ frame }) => {
       frame={frame}
       outline="#fff"
       turns={RELAY_ORDER.map((_, k) => ({ from: a + k * 20, who: k }))}
-      slots={RELAY_ORDER.map((h, k) => ({ keys: [{ at: -60, e: RELAY_POSE[h] }], words: [], dir: `quad/${h}`, fit: QUAD_FIT[h], style: frame < a + k * 20 - 8 ? { opacity: 0 } : (PRESETS[h].motion.host?.enter(frame, a + k * 20) ?? {}) }))}
+      slots={RELAY_ORDER.map((h, k) => ({ keys: [{ at: -60, e: RELAY_POSE[h] ?? "neutral" }], words: [], dir: `quad/${h}`, fit: QUAD_FIT[h], style: frame < a + k * 20 - 8 ? { opacity: 0 } : (PRESETS[h].motion.host?.enter(frame, a + k * 20) ?? {}) }))}
     />
   );
 };
@@ -1014,8 +1014,8 @@ export const ENTRIES: Entry[] = [
       ["unit-grid", "Цифры и статистика: сетка из N единиц, часть загорается («33 из 100»).", "новый", 360, <UnitGrid total={100} highlighted={33} caption="онлайн" accent={ACCENT} theme="light" />],
       ["contribution-heatmap", "Поддержка во времени: сетка-календарь заполняется — «благодаря вам», вклад сообщества.", "новый", 360, <ScaleFill k={1.12}><ContributionHeatmap value={1240} label="благодаря вам" accent={ACCENT} theme="light" /></ScaleFill>],
       ["achievement-pop", "Достижения: что добавлено / сделано, всплывающие карточки с очками.", "новый", 360, <AchievementPop theme="light" accent={ACCENT} achievements={[{ label: "Добавлено", title: "410 центров", points: 410, icon: "trophy" }, { label: "Сделано", title: "Поиск по карте", points: 120, icon: "bolt" }, { label: "Новое", title: "Английская версия", points: 80, icon: "star" }]} totalLabel="Итого" unit="" logo={false} />],
-      ["testimonial-stack", "Комментарии и отзывы: карточки цитат складываются в стопку.", "новый", 480, <TestimonialStack theme="light" accent={ACCENT} title="Что говорят" quotes={[{ text: "Нашла татарский центр в Берлине за минуту", highlight: "за минуту", name: "Алсу", role: "Берлин", stars: 5 }, { text: "Наконец все общины в одном месте", highlight: "в одном месте", name: "Рустем", role: "Сиэтл", stars: 5 }, { text: "Добавили наш клуб на следующий день", highlight: "на следующий день", name: "Ильдар", role: "Казань", stars: 5 }]} />],
-      ["github-sponsors", "Подписчики/поддержка: красное сердце, аватарки, «Спасибо за подписку и поддержку проекта».", "новый", 360, <ScaleFill k={1.22}><GitHubSponsors theme="light" accentColor="#FF3040" thanks="Спасибо вам" caption="за подписку и поддержку проекта" cta="Подписаться" link="instagram.com/the_tatarverse" sponsors={["alsu", "rustem", "ildar", "gulnara", "timur", "dinara", "aidar", "leysan", "kamil", "regina", "marat", "elvira", "azat", "nailya", "ruslan", "liliya", "bulat", "alina"].map((login) => ({ login, avatarUrl: "" }))} /></ScaleFill>],
+      ["testimonial-stack", "Комментарии и отзывы: карточки цитат складываются в стопку.", "новый", 480, <TestimonialStack theme="light" accent={ACCENT} title="Что говорят" quotes={[{ text: "Нашла татарский центр в Берлине за минуту", highlight: "за минуту", name: "Айгуль", role: "Берлин", stars: 5 }, { text: "Наконец все общины в одном месте", highlight: "в одном месте", name: "Рустем", role: "Сиэтл", stars: 5 }, { text: "Добавили наш клуб на следующий день", highlight: "на следующий день", name: "Ильдар", role: "Казань", stars: 5 }]} />],
+      ["github-sponsors", "Подписчики/поддержка: красное сердце, аватарки, «Спасибо за подписку и поддержку проекта».", "новый", 360, <ScaleFill k={1.22}><GitHubSponsors theme="light" accentColor="#FF3040" thanks="Спасибо вам" caption="за подписку и поддержку проекта" cta="Подписаться" link="instagram.com/the_tatarverse" sponsors={["aigul", "rustem", "ildar", "gulnara", "timur", "dinara", "aidar", "leysan", "kamil", "regina", "marat", "elvira", "azat", "nailya", "ruslan", "liliya", "bulat", "alina"].map((login) => ({ login, avatarUrl: "" }))} /></ScaleFill>],
       ["caret", "Мигающая каретка ввода.", "не использовался в роликах", 120, <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}><Caret color={INK} /></AbsoluteFill>],
       ["font-cycle", "Слово перебирает шрифты.", "не использовался", 240, <FontCycle theme="light" accent={ACCENT} background="#FFFFFF" />],
       ["tv-power-off", "Выключение ТВ (canvas): в рендере падает, вместо него power-off.", "не использовался", 120, <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: 100, fontSize: 44, textAlign: "center" }}>tv-power-off не рендерится (нет canvas capture API) — используй power-off</AbsoluteFill>],
@@ -1024,7 +1024,7 @@ export const ENTRIES: Entry[] = [
   {
     id: "relay-hosts",
     group: "shared",
-    use: "Эстафета (RelayReel, V80): четыре ведущие по очереди, каждая входит в кадр в своей манере (motion.host пресета: Ahu из-под края, Камиля растворяется, Алсу выпрыгивает, Alicja из блюра), белая обводка-стикер; в финале все в ряд.",
+    use: "Эстафета (RelayReel): ведущие по очереди, каждая входит в кадр в своей манере (motion.host пресета: Ahu из-под края, Камиля растворяется, Чулпан за скан-линией, Alicja из блюра), белая обводка-стикер; в финале все в ряд.",
     source: "kit/relay + presets",
     frames: 4 * RELAY_SEG + 120,
     bg: "white",

@@ -1,7 +1,6 @@
 import React from "react";
 import { AbsoluteFill, staticFile } from "remotion";
 import type { Emotion } from "../TatAvatar";
-import type { QuadHost } from "../quadFit";
 import { SPRING, springAt } from "../../stage/motion";
 import { makeTitle } from "./shared";
 import { HEADING, INK } from "../design";
@@ -20,20 +19,22 @@ const poses = [
   "flustered", "heart-eyes", "envious", "panicked", "sleepy", "gloating",
 ] as const satisfies readonly Emotion[];
 
-export const anime90Sprite = (host: QuadHost, emotion: Emotion) => {
+/** hosts with the illustrated anime90 sprite set (public/anime90/<host>/) */
+export type AnimeHost = "ahu" | "alicja" | "kamilya";
+
+export const anime90Sprite = (host: AnimeHost, emotion: Emotion) => {
   const index = poses.findIndex((pose) => pose === emotion);
   const number = String(Math.max(0, index)).padStart(2, "0");
   return staticFile(`anime90/${host}/${number}.png`);
 };
 
-const palettes: Record<QuadHost, Pick<Palette, "main" | "vivid" | "glow" | "pale">> = {
+const palettes: Record<AnimeHost, Pick<Palette, "main" | "vivid" | "glow" | "pale">> = {
   ahu: { main: "#1f483b", vivid: "#d2ad55", glow: "#90be9e", pale: "#eaf4d9" },
   alicja: { main: "#6e352c", vivid: "#f19664", glow: "#efb07c", pale: "#fff0cc" },
-  alsu: { main: "#283759", vivid: "#e8759a", glow: "#a8bde8", pale: "#e1eaff" },
   kamilya: { main: "#63263c", vivid: "#eb8b9c", glow: "#e5a5ae", pale: "#f9e0d9" },
 };
 
-export const anime90Palette = (host: QuadHost): Palette => ({
+export const anime90Palette = (host: AnimeHost): Palette => ({
   name: "anime90",
   ...palettes[host],
   plate: "#fff9ea",

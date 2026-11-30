@@ -136,23 +136,15 @@ import { Video73, F as F73 } from "./v73/Video73";
 import { Cover73 } from "./v73/Cover73";
 import { Video74, F as F74 } from "./v74/Video74";
 import { Cover74 } from "./v74/Cover74";
-// host preset demos (src/kit/presets): V75 Ahu, V76 Alicja, V77 Kamilya, V78 Alsu
+// host preset demos (src/kit/presets): V75 Ahu, V76 Alicja, V77 Kamilya
 import { Video75, F as F75 } from "./v75/Video75";
 import { Cover75 } from "./v75/Cover75";
 import { Video76, F as F76 } from "./v76/Video76";
 import { Cover76 } from "./v76/Cover76";
 import { Video77, F as F77 } from "./v77/Video77";
 import { Cover77 } from "./v77/Cover77";
-import { Video78, F as F78 } from "./v78/Video78";
-import { Cover78 } from "./v78/Cover78";
 import { Video79, F as F79 } from "./v79/Video79";
 import { Cover79 } from "./v79/Cover79";
-// relay: the four hosts take turns (src/kit/relay.tsx)
-import { Video80, F as F80 } from "./v80/Video80";
-import { Cover80 } from "./v80/Cover80";
-// relay of six hosts (+ Aysylu, Chulpan)
-import { Video81, F as F81 } from "./v81/Video81";
-import { Cover81 } from "./v81/Cover81";
 import { Video66, F as F66 } from "./v66/Video66";
 import { Cover66 } from "./v66/Cover66";
 import { Video67, F as F67 } from "./v67/Video67";
@@ -246,10 +238,7 @@ const V74 = withOutro(Video74, F74.duration, "ru", "tatarverse");
 const V75 = withOutro(Video75, F75.duration, "ru", "tatarverse");
 const V76 = withOutro(Video76, F76.duration, "ru", "tatarverse");
 const V77 = withOutro(Video77, F77.duration, "ru", "tatarverse");
-const V78 = withOutro(Video78, F78.duration, "ru", "tatarverse");
 const V79 = withOutro(Video79, F79.duration, "ru", "idel");
-const V80 = withOutro(Video80, F80.duration, "ru", "tatarverse");
-const V81 = withOutro(Video81, F81.duration, "ru", "tatarverse");
 const V66 = withOutro(Video66, F66.duration, "ru", "tatarverse");
 const V67 = withOutro(Video67, F67.duration, "ru", "tatarverse");
 const V68 = withOutro(Video68, F68.duration, "ru", "tatarverse");
@@ -351,14 +340,8 @@ export const Root: React.FC = () => (
     <Still id="Cover76" component={Cover76} width={1080} height={1920} />
     <Composition id="V77" component={V77} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F77.duration)} />
     <Still id="Cover77" component={Cover77} width={1080} height={1920} />
-    <Composition id="V78" component={V78} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F78.duration)} />
-    <Still id="Cover78" component={Cover78} width={1080} height={1920} />
     <Composition id="V79" component={V79} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F79.duration)} />
     <Still id="Cover79" component={Cover79} width={1080} height={1920} />
-    <Composition id="V80" component={V80} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F80.duration)} />
-    <Still id="Cover80" component={Cover80} width={1080} height={1920} />
-    <Composition id="V81" component={V81} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F81.duration)} />
-    <Still id="Cover81" component={Cover81} width={1080} height={1920} />
     <Composition id="V66" component={V66} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F66.duration)} />
     <Still id="Cover66" component={Cover66} width={1080} height={1920} />
     <Composition id="V67" component={V67} width={1080} height={1920} fps={60} durationInFrames={outroTotal(F67.duration)} />
@@ -370,7 +353,7 @@ export const Root: React.FC = () => (
     <Composition id="V53" component={Video53} width={1080} height={1920} fps={60} durationInFrames={F53.duration} />
     <Composition id="VTest" component={VTest} width={1080} height={1920} fps={60} durationInFrames={outroTotal(TEST_FRAMES)} />
     <Composition id="Playground" component={Playground} schema={playgroundSchema} calculateMetadata={playgroundMetadata} width={1080} height={1920} fps={60} durationInFrames={300} defaultProps={{
-      name: "tactile-button-palette" as const,
+      name: "cam-pedestal" as const,
       safeZone: true,
       title: true,
     }} />

@@ -16,7 +16,7 @@ import type { Line } from "./talk";
 // transitions (motion.scene), headings and elements (Title + her exports), the camera manner (HOST_CAM) and her own
 // way into and out of the frame (motion.host). Graphics-only scenes (`solo`) send the host out while her voice goes on.
 // Hosts wear a white sticker outline (StickerCover look). An optional finale gathers them in a row (TatQuad: 4 or 6),
-// each popping in her own way on her line. Voice: scripts/talk.py (who: ahu | alicja | kamilya | alsu | aysylu | chulpan).
+// each popping in her own way on her line. Voice: scripts/talk.py (who: ahu | alicja | kamilya | aysylu | chulpan).
 // Rules: .claude/skills/new-v/SKILL.md «Эстафета».
 
 export type RelaySeg = {
@@ -55,7 +55,6 @@ export type RelayCfg = {
 export const HOST_CAM: Record<HostId, { lens: Lens; float: number; aperture: number }> = {
   ahu: { lens: "tele", float: 3, aperture: 8 },
   kamilya: { lens: "tele", float: 2.5, aperture: 3 },
-  alsu: { lens: "tele", float: 4, aperture: 7 },
   alicja: { lens: "tele", float: 6, aperture: 13 },
   // Aysylu: a fashion shoot - shallow focus, the camera glides along the runway (truck) and racks focus to the detail
   aysylu: { lens: "tele", float: 4, aperture: 11 },
@@ -122,10 +121,10 @@ const inside = (f: number, rs: Range[]) => rs.some(([a, b]) => f >= a && f < b);
 const early = (keys: AvatarKey[]): AvatarKey[] => (keys.length ? [{ ...keys[0], at: keys[0].at - 60 }, ...keys.slice(1)] : keys);
 
 /** frames each host's exit takes (motion.host.exit): at a hand-over she is gone before the next host comes in */
-const HOST_OUT: Record<HostId, number> = { ahu: 10, kamilya: 24, alsu: 10, alicja: 16, aysylu: 12, chulpan: 14 };
+const HOST_OUT: Record<HostId, number> = { ahu: 10, kamilya: 24, alicja: 16, aysylu: 12, chulpan: 14 };
 
 /** background in-fade per host (frames around the segment start) */
-const BG_IN: Record<HostId, number> = { ahu: 8, kamilya: 24, alsu: 10, alicja: 18, aysylu: 8, chulpan: 14 };
+const BG_IN: Record<HostId, number> = { ahu: 8, kamilya: 24, alicja: 18, aysylu: 8, chulpan: 14 };
 
 export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
   const { lines, end, music, musicLevel = [0.06, 0.12], segs, scenes, sfx, finale, outline = "#fff" } = cfg;

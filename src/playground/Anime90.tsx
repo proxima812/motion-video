@@ -8,7 +8,6 @@ const hostFrames = 120;
 const demos = [
   { host: "ahu", title: "Есть один *нюанс*", reaction: "skeptical" },
   { host: "alicja", title: "А потом я *поняла*", reaction: "surprised" },
-  { host: "alsu", title: "Ой, это *любовь*", reaction: "heart-eyes" },
   { host: "kamilya", title: "Вот в чём *секрет*", reaction: "whisper" },
 ] as const;
 

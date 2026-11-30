@@ -29,7 +29,7 @@ export const SAFE = { l: 35, t: 335, w: 1010, h: 1250 };
 
 /* ───────── shared pieces ───────── */
 
-export type Host = "ahu" | "alicja" | "kamilya" | "alsu" | "aysylu" | "chulpan";
+export type Host = "ahu" | "alicja" | "kamilya" | "aysylu" | "chulpan";
 export const Avatar: React.FC<{ host: Host; pose: string; h?: number; x?: number; mirror?: boolean; sticker?: string; glow?: string }> = ({ host, pose, h = 900, x = 540, mirror, sticker, glow }) => {
   const o = 6;
   const outline = sticker ? [`${o}px 0`, `-${o}px 0`, `0 ${o}px`, `0 -${o}px`, `${o}px ${o}px`, `-${o}px -${o}px`, `${o}px -${o}px`, `-${o}px ${o}px`].map((d) => `drop-shadow(${d} 0 ${sticker})`).join(" ") : "";
@@ -177,7 +177,7 @@ const C3: React.FC = () => (
   </AbsoluteFill>
 );
 
-/* ───────── 4. Ornament · V63 «Татарский за 20 секунд» · Alsu ───────── */
+/* ───────── 4. Ornament · V63 «Татарский за 20 секунд» · Aysylu ───────── */
 const TULIP = "M20 4C14 10 12 18 14 26c-4-4-10-5-14-3 2 8 9 14 18 14h4c9 0 16-6 18-14-4-2-10-1-14 3 2-8 0-16-6-22Z";
 const C4: React.FC = () => (
   <AbsoluteFill style={{ background: "radial-gradient(80% 60% at 50% 35%, #7A1E36 0%, #4A0F22 70%, #3A0A1A 100%)" }}>
@@ -211,7 +211,7 @@ const C4: React.FC = () => (
       ))}
     </div>
     <Sparkles color="#E9C46A" items={[[170, 1200, 34], [920, 1160, 28], [960, 1320, 18]]} opacity={0.8} />
-    <Avatar host="alsu" pose="proud" h={820} glow="rgba(233,196,106,0.35)" />
+    <Avatar host="aysylu" pose="proud" h={820} glow="rgba(233,196,106,0.35)" />
   </AbsoluteFill>
 );
 
@@ -290,7 +290,7 @@ const C7: React.FC = () => (
   </AbsoluteFill>
 );
 
-/* ───────── 8. Versus · V67 «Бабушка против доставки» · Alsu ───────── */
+/* ───────── 8. Versus · V67 «Бабушка против доставки» · Aysylu ───────── */
 const VsCard: React.FC<{ x: number; color: string; title: string; icon: React.ReactNode; r: number }> = ({ x, color, title, icon, r }) => (
   <div style={{ position: "absolute", left: x, top: 640, width: 380, height: 330, borderRadius: 36, border: `3px solid ${color}`, background: "rgba(255,255,255,0.04)", boxShadow: `0 0 40px ${color}66, inset 0 0 40px ${color}33`, transform: `rotate(${r}deg)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
     {icon}
@@ -308,7 +308,7 @@ const C8: React.FC = () => (
     <VsCard x={70} color="#FF4F8B" title="РОЛЛЫ" r={-5} icon={<svg viewBox="0 0 60 60" width={120} height={120}><circle cx="30" cy="30" r="26" fill="#fff" /><circle cx="30" cy="30" r="18" fill="#FF8FA3" /><circle cx="30" cy="30" r="8" fill="#9BE564" /></svg>} />
     <VsCard x={630} color="#F2A900" title="ПЛОВ" r={5} icon={<Flame size={120} color="#F2A900" strokeWidth={1.6} />} />
     <div style={{ position: "absolute", top: 720, left: 0, right: 0, textAlign: "center", fontFamily: RUSSO, fontSize: 130, color: "#fff", textShadow: "0 0 30px #B48CF2, 0 0 60px #7A4DFF", zIndex: 3 }}>VS</div>
-    <Avatar host="alsu" pose="eye-roll" h={820} glow="rgba(180,140,242,0.55)" />
+    <Avatar host="aysylu" pose="eye-roll" h={820} glow="rgba(180,140,242,0.55)" />
   </AbsoluteFill>
 );
 
