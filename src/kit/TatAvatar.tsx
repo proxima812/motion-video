@@ -95,6 +95,10 @@ const WordPills: React.FC<{ frame: number; words: SpokenWord[]; head?: { x: numb
   </>
 );
 
+/** Custom look of the spoken words (host style presets): same timing and anchor as the default pills.
+ *  head = screen point the words leave from (y fixed, x follows the stance: headX(f)), dirAt = side they fly to (1 right, -1 left). */
+export type SpeechProps = { frame: number; words: SpokenWord[]; head: { x: number; y: number }; headX: (f: number) => number; dirAt: (f: number, i: number) => 1 | -1; size: number; flip: number };
+
 // Landscape / custom placement: cx = horizontal center of the cutout, scale = size factor, frameH = frame height
 // (word pills leave from the head). Defaults = the 1080x1920 reel layout.
 const STANCE_T = 10; // frames to fade out on the old side, then fade in on the new one (no slide)
@@ -106,7 +110,7 @@ const SIDE = 100; // gap between the cutout box and the frame edge
 // color is ignored by the pills (they never take the accent color); kept so existing videos compile.
 // dir = folder of the emotion photos (staticFile path, another host preset, e.g. "v21/avatar"); fit = per-photo scale for that set.
 // outline = sticker outline of the cutout in this color (white "#fff" in relay reels, like StickerCover), outlineW = its width px at scale 1.
-export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>>; drawing?: (emotion: Emotion) => string; outline?: string; outlineW?: number }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT, drawing, outline, outlineW = 6 }) => {
+export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: SpokenWord[]; color?: string; cx?: number; scale?: number; frameH?: number; frameW?: number; pillsLeft?: boolean; mirror?: boolean; stances?: StanceKey[]; dir?: string; fit?: Partial<Record<Emotion, number>>; drawing?: (emotion: Emotion) => string; outline?: string; outlineW?: number; speech?: React.FC<SpeechProps> }> = ({ frame, keys, words = [], cx: cx0 = 540, scale = 1, frameH = 1920, frameW = 1080, pillsLeft = false, mirror = false, stances, dir = "tatarverse/avatar", fit = FIT, drawing, outline, outlineW = 6, speech: Speech }) => {
   const w = AVATAR.w * scale;
   const h = AVATAR.h * scale;
   const posX = (s: Stance) => (s === "right" ? SIDE + w / 2 : s === "left" ? frameW - SIDE - w / 2 : frameW / 2);
@@ -183,7 +187,11 @@ export const TatAvatar: React.FC<{ frame: number; keys: AvatarKey[]; words?: Spo
           );
         })}
       </div>
-      <WordPills frame={frame} words={words} head={head} headX={(f) => pose(f).cx} size={scale === 1 ? 1 : Math.max(0.75, scale)} dirAt={dirAt} drawing={Boolean(drawing)} />
+      {Speech ? (
+        <Speech frame={frame} words={words} head={head} headX={(f) => pose(f).cx} dirAt={dirAt} size={scale === 1 ? 1 : Math.max(0.75, scale)} flip={flip} />
+      ) : (
+        <WordPills frame={frame} words={words} head={head} headX={(f) => pose(f).cx} size={scale === 1 ? 1 : Math.max(0.75, scale)} dirAt={dirAt} drawing={Boolean(drawing)} />
+      )}
     </>
   );
 };
