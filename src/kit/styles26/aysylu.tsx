@@ -1,120 +1,306 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { palette } from "../presets";
+import { FlutedGlass, LiquidMetal } from "@paper-design/shaders-react";
+import { loadFont as loadOswald } from "@remotion/google-fonts/Oswald";
+import { TatAvatar, type AvatarKey, type SpeechProps, type StanceKey } from "../TatAvatar";
+import { QUAD_FIT } from "../quadFit";
 import { ease, lerp, progress, springAt, SPRING } from "../../stage/motion";
-import { Blob, blurOut, Caption, GEIST, Host, rgba, say, UNBOUNDED } from "./shared";
+import { GEIST, GEIST_MONO, rgba, say, ShaderGate, useCanvasImage, useTextImage } from "./shared";
 
-// Aysylu - стилистка, style 2026 «Chrome & iridescent» (Y2K revival): liquid-metal type with a moving highlight,
-// a holographic foil blob, glossy jelly chips, four-point sparkles, flash cuts. Palette family stays fuchsia / cherry / noir.
+// Aysylu - стилистка, style 2026 «Runway». World: a photo studio behind ribbed (fluted) glass in fuchsia light.
+// Signature: the look is revealed - a fluted glass partition slides off her; the topic word is liquid chrome
+// behind her head like a magazine masthead; camera flashes cut the beats; a viewfinder frames the shot.
+// Her words leave her as fashion tags pinned to her look. Story: look -> detail -> punchline.
+// Palette family stays fuchsia / cherry / noir.
 
-const P = palette("aysylu", "fuchsia");
-export const AYSYLU26_FRAMES = 420;
+const COND = loadOswald("normal", { weights: ["500", "700"], subsets: ["latin", "cyrillic"] }).fontFamily;
+const P = { main: "#8C1453", vivid: "#D62A7E", glow: "#F4B3D2", pale: "#FDF0F6" }; // Aysylu fuchsia (src/kit/presets/aysylu.tsx)
+export const AYSYLU26_FRAMES = 450;
+const INK = "#1F1D24";
 
-/** liquid metal text fill; `shift` moves the highlight band */
-const chrome = (shift: number): React.CSSProperties => ({
-  backgroundImage: "linear-gradient(176deg, #ffffff 0%, #e9e6ef 18%, #8d889c 34%, #fdfcff 46%, #b9b4c6 58%, #4d4859 74%, #d9d5e2 88%, #ffffff 100%)",
-  backgroundSize: "100% 240%",
-  backgroundPosition: `0% ${shift}%`,
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  filter: "drop-shadow(0 2px 0 #ffffff) drop-shadow(0 18px 22px rgba(60, 20, 50, 0.28))",
-});
+const L1 = say(20, "Тюбетейка снова в моде.", 12);
+const L2 = say(188, "Бархат, золотая вышивка, белая рубашка.", 13);
+const L3 = say(338, "Это не прошлое, это стиль!", 12);
+const WORDS = [...L1, ...L2, ...L3];
+const B2 = 172;
+const B3 = 326;
+const KEYS: AvatarKey[] = [{ at: 0, e: "proud" }, { at: L1[2].f, e: "wink" }, { at: L2[0].f, e: "explaining" }, { at: L2[3].f, e: "thumbs-up" }, { at: L3[0].f, e: "arms-crossed" }, { at: L3[4].f, e: "proud" }];
+const STANCES: StanceKey[] = [{ at: 0, s: "right" }];
 
-/** glossy jelly chip (Y2K bubble button) */
-const jelly = (c: string, glow: string): React.CSSProperties => ({
-  borderRadius: 999,
-  background: `linear-gradient(180deg, ${glow} 0%, ${c} 62%, ${c} 100%)`,
-  boxShadow: [`inset 0 3px 0 rgba(255,255,255,0.65)`, `inset 0 -10px 18px ${rgba("#3a0020", 0.25)}`, `0 22px 40px -14px ${rgba(c, 0.6)}`].join(", "),
-  color: "#fff",
-  position: "relative",
-  overflow: "hidden",
-});
-
-const Sparkle: React.FC<{ frame: number; x: number; y: number; s: number; at: number }> = ({ frame, x, y, s, at }) => {
-  const t = (frame - at) / 60;
-  const k = t < 0 ? 0 : Math.max(0, Math.sin(t * 3.2)) ** 2;
+/* ───────── studio: fluted glass over fuchsia light (shader) ───────── */
+const Studio: React.FC<{ frame: number }> = ({ frame }) => {
+  const light = useCanvasImage("aysylu-light", 540, 960, (ctx, w, h) => {
+    ctx.fillStyle = "#FBEAF2";
+    ctx.fillRect(0, 0, w, h);
+    const blob = (x: number, y: number, r: number, c: string) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c);
+      g.addColorStop(1, "rgba(251,234,242,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    };
+    blob(w * 0.78, h * 0.22, w * 0.55, "rgba(214,42,126,0.85)");
+    blob(w * 0.15, h * 0.5, w * 0.5, "rgba(244,179,210,0.95)");
+    blob(w * 0.6, h * 0.78, w * 0.6, "rgba(255,255,255,0.9)");
+    blob(w * 0.3, h * 0.12, w * 0.35, "rgba(140,20,83,0.55)");
+  });
+  if (!light) return <AbsoluteFill style={{ background: "#FBEAF2" }} />;
   return (
-    <svg width={s} height={s} viewBox="0 0 40 40" style={{ position: "absolute", left: x - s / 2, top: y - s / 2, transform: `scale(${0.4 + k * 0.8}) rotate(${t * 40}deg)`, opacity: k, filter: "drop-shadow(0 0 10px rgba(214,42,126,0.55))" }}>
-      <path d="M20 0 C 21 14, 26 19, 40 20 C 26 21, 21 26, 20 40 C 19 26, 14 21, 0 20 C 14 19, 19 14, 20 0 Z" fill="#fff" stroke="#E79BC4" strokeWidth="1.2" />
-    </svg>
+    <ShaderGate style={{ inset: 0 }} label="aysylu fluted">
+      <FlutedGlass speed={0} frame={(frame / 60) * 1000} image={light} colorBack="#FBEAF2" colorShadow="#8C1453" colorHighlight="#FFFFFF" size={0.42} distortion={0.55} shift={0.2 * Math.sin(frame / 90)} blur={0.15} edges={0.25} highlights={0.18} shadows={0.12} angle={0} fit="cover" scale={1} width={1080} height={1920} />
+    </ShaderGate>
   );
 };
 
-/** holographic foil: conic gradient, blurred, slowly rotating */
-const Foil: React.FC<{ frame: number }> = ({ frame }) => (
-  <div style={{ position: "absolute", left: 140, top: 260, width: 820, height: 820, borderRadius: "50%", background: "conic-gradient(from 0deg, #ffd1ec, #c9b8ff, #a9f0ff, #fff3c4, #ffc2de, #ffd1ec)", transform: `rotate(${frame * 0.6}deg)`, filter: "blur(70px)", opacity: 0.85 }} />
+/** liquid chrome word (shader on the type), e.g. the masthead behind her head */
+const Chrome: React.FC<{ frame: number; text: string; x: number; y: number; w: number; h: number; at: number }> = ({ frame, text, x, y, w, h, at }) => {
+  const img = useTextImage({ lines: [text], family: COND, weight: 700, size: h * 0.9, w, h, color: "#000", align: "center", fit: true, letterSpacing: 0.01 });
+  const k = ease.outExpo(progress(frame, at, at + 30));
+  if (!img) return null;
+  return (
+    <ShaderGate style={{ left: x, top: y, width: w, height: h, opacity: Math.min(1, k * 1.4), transform: `scale(${lerp(1.12, 1, k)})`, filter: "drop-shadow(0 4px 2px rgba(80,10,40,0.25)) drop-shadow(0 26px 30px rgba(80,10,40,0.22))" }} label={`chrome ${text}`} waitImage>
+      <LiquidMetal speed={0} frame={(frame / 60) * 1000} image={img} colorBack="#00000000" colorTint="#FFE3F1" repetition={3} softness={0.2} shiftRed={0.4} shiftBlue={0.5} distortion={0.12} contour={0.45} angle={80} fit="contain" scale={1} width={w} height={h} />
+    </ShaderGate>
+  );
+};
+
+/** vertical ribs displacement (fluted glass partition in front of her) */
+const ribsMap = (() => {
+  let url = "";
+  return () => {
+    if (url || typeof document === "undefined") return url;
+    const c = document.createElement("canvas");
+    c.width = 1080;
+    c.height = 4;
+    const ctx = c.getContext("2d")!;
+    const im = ctx.createImageData(1080, 4);
+    for (let x = 0; x < 1080; x++) {
+      const ph = (x % 40) / 40;
+      const v = Math.round(128 + 120 * Math.sin(ph * Math.PI * 2));
+      for (let y = 0; y < 4; y++) {
+        const o = (y * 1080 + x) * 4;
+        im.data[o] = v;
+        im.data[o + 1] = 128;
+        im.data[o + 2] = 128;
+        im.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+    url = c.toDataURL("image/png");
+    return url;
+  };
+})();
+
+const NoSpeech: React.FC<SpeechProps> = () => null;
+
+/** the fluted partition slides off her: inside it she is seen through ribs */
+const Partition: React.FC<{ frame: number; scale: number }> = ({ frame, scale }) => {
+  const x = lerp(60, 1120, ease.inOut(progress(frame, 30, 84)));
+  if (x >= 1080) return null;
+  const W = 760;
+  return (
+    <div style={{ position: "absolute", left: x, top: 0, width: W, height: 1920, overflow: "hidden" }}>
+      <svg width="0" height="0" style={{ position: "absolute" }}>
+        <filter id="aysylu-ribs" x="0" y="0" width="1080" height="1920" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feImage href={ribsMap()} x="0" y="0" width="1080" height="1920" preserveAspectRatio="none" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(252,236,244,0.92), rgba(248,222,236,0.92))" }} />
+      <div style={{ position: "absolute", left: -x, top: 0, width: 1080, height: 1920, filter: "url(#aysylu-ribs) blur(1.5px)", opacity: 0.85 }}>
+        <TatAvatar frame={frame} keys={KEYS} words={WORDS} speech={NoSpeech} dir="quad/aysylu" fit={QUAD_FIT.aysylu} stances={STANCES} scale={scale} outline="#fff" />
+      </div>
+      {/* ribs: light and shade of every flute */}
+      <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0px, rgba(255,255,255,0) 10px, rgba(140,20,83,0.06) 30px, rgba(255,255,255,0.4) 40px)", mixBlendMode: "soft-light" }} />
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 6, background: "linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0))" }} />
+    </div>
+  );
+};
+
+/** camera viewfinder: corners, focus box on her face, exposure line */
+const Viewfinder: React.FC<{ frame: number; face: { x: number; y: number }; on: number }> = ({ frame, face, on }) => {
+  const lock = springAt(frame, 24, SPRING.snappy);
+  const blink = frame < 40 ? (Math.floor(frame / 6) % 2 ? 0.4 : 1) : 1;
+  const c = (x: number, y: number, sx: number, sy: number, k: number) => (
+    <div style={{ position: "absolute", left: x, top: y, width: 46 * k, height: 46 * k, borderLeft: sx < 0 ? undefined : `3px solid ${INK}`, borderRight: sx < 0 ? `3px solid ${INK}` : undefined, borderTop: sy < 0 ? undefined : `3px solid ${INK}`, borderBottom: sy < 0 ? `3px solid ${INK}` : undefined, transform: `translate(${sx < 0 ? -100 : 0}%, ${sy < 0 ? -100 : 0}%)` }} />
+  );
+  const fb = lerp(260, 190, Math.min(1, lock));
+  return (
+    <AbsoluteFill style={{ opacity: on, pointerEvents: "none" }}>
+      {c(56, 150, 1, 1, 1)}
+      {c(1024, 150, -1, 1, 1)}
+      {c(56, 1880, 1, -1, 1)}
+      {c(1024, 1880, -1, -1, 1)}
+      <div style={{ position: "absolute", left: 100, top: 176, display: "flex", gap: 26, fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.1em", color: INK }}>
+        <span style={{ color: P.vivid }}>● REC</span>
+        <span>ISO 100</span>
+        <span>1/250</span>
+        <span>f/2.8</span>
+      </div>
+      <div style={{ position: "absolute", left: face.x - fb / 2, top: face.y - fb / 2, width: fb, height: fb, opacity: blink * (1 - progress(frame, 120, 140)) }}>
+        {c(0, 0, 1, 1, 0.5)}
+        {c(fb, 0, -1, 1, 0.5)}
+        {c(0, fb, 1, -1, 0.5)}
+        {c(fb, fb, -1, -1, 0.5)}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Flash: React.FC<{ frame: number; at: number }> = ({ frame, at }) => {
+  const k = frame < at ? 0 : Math.max(0, 1 - (frame - at) / 12);
+  return k > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: k ** 1.5 }} /> : null;
+};
+
+/** material swatch cards (B2) */
+const Swatch: React.FC<{ frame: number; at: number; x: number; kind: "velvet" | "gold" | "shirt"; label: string; n: string }> = ({ frame, at, x, kind, label, n }) => {
+  const k = ease.outExpo(progress(frame, at, at + 22));
+  if (k <= 0) return null;
+  const face: React.CSSProperties =
+    kind === "velvet"
+      ? { background: `radial-gradient(120% 70% at 30% 20%, #E8479A, ${P.main} 45%, #4A0628 100%)` }
+      : kind === "gold"
+        ? { background: "radial-gradient(120% 80% at 40% 30%, #6B0E3E, #3A0420)" }
+        : { background: "repeating-linear-gradient(0deg, #FFFFFF 0 3px, #F2EFF2 3px 4px), #fff" };
+  return (
+    <div style={{ position: "absolute", left: x, top: 520, width: 270, opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 60}px)` }}>
+      <div style={{ position: "relative", height: 420, borderRadius: 26, padding: 6, background: "linear-gradient(135deg, #FFFFFF, #B9B3C2 30%, #FFFFFF 50%, #8E879A 75%, #F4F2F6)", boxShadow: `0 30px 50px -24px ${rgba(P.main, 0.5)}` }}>
+        <div style={{ position: "absolute", inset: 6, borderRadius: 21, overflow: "hidden", ...face }}>
+          {kind === "velvet" && <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.35) 45%, rgba(255,255,255,0) 60%)" }} />}
+          {kind === "gold" && (
+            <svg width="258" height="408" viewBox="0 0 258 408" style={{ position: "absolute", inset: 0 }}>
+              {[0, 1, 2].map((r) =>
+                [0, 1].map((c) => {
+                  const cx = 66 + c * 126 + (r % 2) * 0;
+                  const cy = 80 + r * 126;
+                  return (
+                    <g key={`${r}-${c}`} transform={`translate(${cx} ${cy})`} fill="none" stroke="#E3B75A" strokeWidth={3} strokeLinecap="round">
+                      <path d="M0 40 C -22 18, -20 -14, 0 -36 C 20 -14, 22 18, 0 40 Z" />
+                      <path d="M0 40 C -30 30, -44 6, -40 -16 C -26 -6, -14 12, 0 40" />
+                      <path d="M0 40 C 30 30, 44 6, 40 -16 C 26 -6, 14 12, 0 40" />
+                      <path d="M0 40 L 0 58 M -14 56 C -6 50, 6 50, 14 56" />
+                    </g>
+                  );
+                }),
+              )}
+            </svg>
+          )}
+          {kind === "shirt" && (
+            <svg width="258" height="408" viewBox="0 0 258 408" style={{ position: "absolute", inset: 0 }}>
+              <path d="M129 0 L 129 408" stroke="#E2DEE6" strokeWidth={3} />
+              <path d="M60 0 L 129 120 L 198 0" fill="none" stroke="#D8D3DC" strokeWidth={4} />
+              {[160, 230, 300, 370].map((y) => (
+                <circle key={y} cx={129} cy={y} r={7} fill="#fff" stroke="#CFC9D4" strokeWidth={2} />
+              ))}
+            </svg>
+          )}
+        </div>
+      </div>
+      <div style={{ marginTop: 18, fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.12em", color: P.vivid }}>{n}</div>
+      <div style={{ marginTop: 4, fontFamily: `${GEIST}, sans-serif`, fontWeight: 600, fontSize: 36, lineHeight: 1.05, letterSpacing: "-0.02em", color: INK }}>{label}</div>
+    </div>
+  );
+};
+
+/* ───────── speech: fashion tags pinned to her look ───────── */
+const ANCHORS = [
+  { dx: -150, dy: -80 }, // hair
+  { dx: 110, dy: 70 }, // hair on the far side
+  { dx: 60, dy: 270 }, // jacket lapel
+];
+const Tags: React.FC<SpeechProps> = ({ frame, words, head, headX, dirAt, size }) => (
+  <>
+    {words.map((w, i) => {
+      const d = frame - w.f;
+      const LIFE = 40;
+      if (d < 0 || d > LIFE || w.w.length < 2) return null;
+      const dir = dirAt(w.f, i);
+      const a = ANCHORS[i % 3];
+      const ax = headX(w.f) + dir * a.dx * size;
+      const ay = head.y + a.dy * size;
+      const reach = ease.outExpo(Math.min(1, d / 14));
+      const fade = progress(d, LIFE - 10, LIFE);
+      const lx = ax + dir * (150 + (i % 2) * 40) * size;
+      const ly = ay - 60 * size;
+      const ex = lerp(ax, lx, reach);
+      const ey = lerp(ay, ly, reach);
+      const pulse = 1 + 0.5 * Math.max(0, 1 - d / 10);
+      return (
+        <React.Fragment key={i}>
+          <svg width="1080" height="1920" style={{ position: "absolute", left: 0, top: 0, opacity: 1 - fade }}>
+            <line x1={ax} y1={ay} x2={ex} y2={ey} stroke="#fff" strokeWidth={2.5} />
+            <line x1={ax} y1={ay} x2={ex} y2={ey} stroke={INK} strokeWidth={1.2} />
+          </svg>
+          <div style={{ position: "absolute", left: ax - 9 * pulse, top: ay - 9 * pulse, width: 18 * pulse, height: 18 * pulse, borderRadius: "50%", background: "#fff", boxShadow: `0 0 0 3px ${P.vivid}, 0 0 14px ${rgba(P.vivid, 0.6)}`, opacity: 1 - fade }} />
+          <div style={{ position: "absolute", left: ex, top: ey, transform: `translate(${dir > 0 ? 0 : -100}%, -50%)`, opacity: Math.min(1, d / 5) * (1 - fade), display: "flex", alignItems: "center", gap: 10 * size, background: "#fff", borderRadius: 10 * size, padding: `${8 * size}px ${16 * size}px`, boxShadow: `0 12px 24px -12px ${rgba(P.main, 0.5)}`, whiteSpace: "nowrap" }}>
+            <span style={{ width: 10 * size, height: 10 * size, background: P.vivid, borderRadius: 2 }} />
+            <span style={{ fontFamily: `${GEIST}, sans-serif`, fontWeight: 600, fontSize: 34 * size, letterSpacing: "-0.01em", color: INK }}>{w.w}</span>
+          </div>
+        </React.Fragment>
+      );
+    })}
+  </>
 );
 
-/** flash cut: overexposed white pulse */
-const Flash: React.FC<{ frame: number; at: number }> = ({ frame, at }) => {
-  const k = frame < at ? 0 : Math.max(0, 1 - (frame - at) / 14);
-  return k > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: k * 0.95 }} /> : null;
-};
-
-/** glide in from behind a horizontal mask (the runway) */
-const glide = (frame: number, at: number, from = 120): React.CSSProperties => {
-  const k = ease.outExpo(progress(frame, at, at + 30));
-  return { transform: `translateX(${(1 - k) * from}px)`, opacity: Math.min(1, k * 1.5) };
-};
-
-const LOOK: { t: string; c: string; g: string }[] = [
-  { t: "бархат", c: P.vivid, g: "#ff9fcf" },
-  { t: "золотая вышивка", c: "#C9962B", g: "#ffe6a3" },
-  { t: "к белой рубашке", c: "#6B5BD6", g: "#c9c0ff" },
-];
-
 export const Aysylu26: React.FC<{ frame: number }> = ({ frame }) => {
-  const b = 200;
-  const hi = lerp(0, 100, ease.inOut(progress(frame, 20, 140)));
-  const word = springAt(frame, 14, SPRING.snappy);
+  const toB2 = Math.min(1, springAt(frame, B2, SPRING.smooth));
+  const toB3 = Math.min(1, springAt(frame, B3, SPRING.smooth));
+  const scale = lerp(lerp(1.25, 1, toB2), 1.25, toB3);
+  const w = 540 * scale;
+  const face = { x: 100 + w / 2 + 10 * scale, y: 1920 - 590 * scale + 40 * scale + 120 * scale };
   return (
-    <AbsoluteFill style={{ background: "linear-gradient(180deg, #FFF3F9 0%, #FBE7F1 55%, #F7DCEA 100%)", overflow: "hidden" }}>
-      <Foil frame={frame} />
-      <Blob frame={frame} x={900} y={1200} r={260} color={P.glow} opacity={0.8} />
-      {/* masthead line */}
-      <div style={{ position: "absolute", left: 100, right: 100, top: 200, display: "flex", justifyContent: "space-between", fontFamily: `${GEIST}, sans-serif`, fontWeight: 600, fontSize: 26, letterSpacing: "0.22em", color: P.main, ...glide(frame, 4, 60) }}>
-        <span>LOOK 01</span>
-        <span>ТАТАР СТИЛЬ</span>
-      </div>
-      {frame < b + 2 ? (
+    <AbsoluteFill style={{ overflow: "hidden", background: "#FBEAF2" }}>
+      <Studio frame={frame} />
+      {/* beat 1: masthead behind her head */}
+      {frame < B2 + 4 && (
         <>
-          <div style={{ position: "absolute", left: 0, right: 0, top: 380, textAlign: "center", transform: `scale(${lerp(1.18, 1, Math.min(1, word))})`, opacity: Math.min(1, word * 1.4) }}>
-            <div style={{ fontFamily: `${UNBOUNDED}, sans-serif`, fontWeight: 900, fontSize: 112, letterSpacing: "-0.04em", lineHeight: 1, ...chrome(hi) }}>ТЮБЕТЕЙКА</div>
+          {/* magazine cover: masthead, issue line, the topic in chrome behind her head */}
+          <div style={{ position: "absolute", left: 96, right: 96, top: 214, textAlign: "center", fontFamily: `${COND}, sans-serif`, fontWeight: 700, fontSize: 200, lineHeight: 0.9, letterSpacing: "-0.01em", color: INK, opacity: progress(frame, 76, 80) }}>TATARVERSE</div>
+          <div style={{ position: "absolute", left: 100, right: 100, top: 412, display: "flex", justifyContent: "space-between", fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.16em", color: INK, opacity: progress(frame, 80, 86) }}>
+            <span>№ 01 · ЗИМА 2026</span>
+            <span style={{ color: P.vivid }}>LOOK 01</span>
           </div>
-          <div style={{ position: "absolute", left: 0, right: 0, top: 560, display: "flex", justifyContent: "center", ...glide(frame, 50) }}>
-            <div style={{ ...jelly(P.vivid, "#ff9fcf"), padding: "22px 52px", fontFamily: `${UNBOUNDED}, sans-serif`, fontWeight: 800, fontSize: 64, letterSpacing: "-0.02em" }}>снова в моде</div>
-          </div>
-          <div style={{ position: "absolute", left: 0, right: 0, top: 760, textAlign: "center", fontFamily: `${GEIST}, sans-serif`, fontWeight: 500, fontSize: 40, color: rgba(P.main, 0.8), ...glide(frame, 80, -100) }}>түбәтәй · 2026</div>
-        </>
-      ) : (
-        <AbsoluteFill style={blurOut(frame, 392)}>
-          <div style={{ position: "absolute", left: 100, top: 320, fontFamily: `${UNBOUNDED}, sans-serif`, fontWeight: 900, fontSize: 104, letterSpacing: "-0.04em", lineHeight: 1, ...chrome(lerp(0, 100, progress(frame, b, b + 120))), ...glide(frame, b, 140) }}>КАК НОСИТЬ</div>
-          {LOOK.map((l, i) => (
-            <div key={l.t} style={{ position: "absolute", left: 100 + i * 40, top: 500 + i * 150, ...glide(frame, b + 24 + i * 14, 200) }}>
-              <div style={{ ...jelly(l.c, l.g), display: "inline-flex", alignItems: "center", gap: 22, padding: "24px 46px 24px 26px", fontFamily: `${GEIST}, sans-serif`, fontWeight: 700, fontSize: 52 }}>
-                <span style={{ width: 62, height: 62, borderRadius: "50%", background: "rgba(255,255,255,0.3)", border: "2px solid rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: `${UNBOUNDED}, sans-serif`, fontSize: 30 }}>{i + 1}</span>
-                {l.t}
+          <Chrome frame={frame} text="ТЮБЕТЕЙКА" x={40} y={1010} w={1000} h={330} at={L1[0].f - 6} />
+          {/* cover lines */}
+          <div style={{ position: "absolute", left: 100, top: 520, fontFamily: `${COND}, sans-serif`, lineHeight: 0.98, color: INK }}>
+            {["КАК НОСИТЬ", "ТЮБЕТЕЙКУ", "В 2026"].map((l, i) => (
+              <div key={l} style={{ fontWeight: i === 2 ? 700 : 500, fontSize: i === 2 ? 76 : 60, color: i === 2 ? P.vivid : INK, opacity: progress(frame, 92 + i * 6, 98 + i * 6), transform: `translateX(${(1 - ease.outExpo(progress(frame, 92 + i * 6, 112 + i * 6))) * -40}px)` }}>
+                {l}
               </div>
-            </div>
-          ))}
-        </AbsoluteFill>
+            ))}
+          </div>
+          <div style={{ position: "absolute", left: 100, top: 880, display: "inline-flex", background: P.vivid, color: "#fff", padding: "10px 22px", fontFamily: `${COND}, sans-serif`, fontWeight: 700, fontSize: 52, letterSpacing: "0.04em", opacity: progress(frame, L1[2].f, L1[2].f + 4), transform: `rotate(-3deg) translateX(${(1 - ease.outExpo(progress(frame, L1[2].f, L1[2].f + 16))) * -60}px)` }}>СНОВА В МОДЕ</div>
+        </>
       )}
-      <Sparkle frame={frame} x={170} y={370} s={70} at={30} />
-      <Sparkle frame={frame} x={930} y={520} s={54} at={52} />
-      <Sparkle frame={frame} x={820} y={330} s={34} at={80} />
-      <Sparkle frame={frame} x={880} y={940} s={60} at={b + 40} />
-      <Host frame={frame} host="aysylu" keys={[{ at: 0, e: "proud" }, { at: 110, e: "wink" }, { at: b, e: "explaining" }, { at: 320, e: "thumbs-up" }]} outline="#fff" />
-      <Flash frame={frame} at={b} />
-      <Caption
-        frame={frame}
-        words={frame < b ? say(40, "Тюбетейка снова в моде", 13) : say(b + 20, "Носим с белой рубашкой", 12)}
-        y={1170}
-        font={{ fontFamily: `${UNBOUNDED}, sans-serif`, fontWeight: 800, fontSize: 36, letterSpacing: "-0.01em" }}
-        box={{ ...jelly("#2a1424", "#5a3a52"), padding: "18px 34px" }}
-        word={(a, s) => ({ color: a ? "#ff9fcf" : s ? "#fff" : "rgba(255,255,255,0.35)", position: "relative" })}
-        enter={(f, at) => glide(f, at, 80)}
-      />
+      {/* beat 2: how to wear it - material cards on flashes */}
+      {frame >= B2 && frame < B3 + 4 && (
+        <>
+          <div style={{ position: "absolute", left: 100, top: 230, fontFamily: `${COND}, sans-serif`, fontWeight: 700, fontSize: 150, lineHeight: 0.9, letterSpacing: "-0.01em", color: INK, opacity: progress(frame, B2 + 2, B2 + 6) }}>КАК НОСИТЬ</div>
+          <div style={{ position: "absolute", left: 104, top: 384, fontFamily: `${GEIST_MONO}, monospace`, fontSize: 24, letterSpacing: "0.16em", color: P.vivid, opacity: progress(frame, B2 + 8, B2 + 14) }}>ТРИ ДЕТАЛИ ОБРАЗА</div>
+          <Swatch frame={frame} at={L2[0].f} x={100} kind="velvet" label="бархат" n="01" />
+          <Swatch frame={frame} at={L2[1].f} x={405} kind="gold" label="золотая вышивка" n="02" />
+          <Swatch frame={frame} at={L2[3].f} x={710} kind="shirt" label="белая рубашка" n="03" />
+        </>
+      )}
+      {/* beat 3: punchline - "not the past" struck out, STYLE in chrome */}
+      {frame >= B3 && (
+        <>
+          <div style={{ position: "absolute", left: 100, top: 520, fontFamily: `${COND}, sans-serif`, fontWeight: 500, fontSize: 120, lineHeight: 1, color: INK, opacity: progress(frame, L3[1].f - 2, L3[1].f + 4) }}>
+            не прошлое
+            <div style={{ position: "absolute", left: -8, top: 62, height: 10, width: `${ease.out(progress(frame, L3[2].f + 4, L3[2].f + 16)) * 104}%`, background: P.vivid, transform: "rotate(-3deg)" }} />
+          </div>
+          <Chrome frame={frame} text="СТИЛЬ" x={40} y={780} w={1000} h={420} at={L3[4].f - 4} />
+        </>
+      )}
+      <AbsoluteFill>
+        <TatAvatar frame={frame} keys={KEYS} words={WORDS} speech={Tags} dir="quad/aysylu" fit={QUAD_FIT.aysylu} stances={STANCES} scale={scale} outline="#fff" />
+      </AbsoluteFill>
+      <Partition frame={frame} scale={scale} />
+      <Viewfinder frame={frame} face={face} on={1 - progress(frame, B2 - 10, B2)} />
+      <Flash frame={frame} at={B2} />
+      <Flash frame={frame} at={L2[1].f} />
+      <Flash frame={frame} at={L2[3].f} />
+      <Flash frame={frame} at={L3[4].f - 4} />
     </AbsoluteFill>
   );
 };

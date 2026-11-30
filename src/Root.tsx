@@ -8,7 +8,7 @@ import { Playground, playgroundMetadata, playgroundSchema } from "./playground/P
 export const Root: React.FC = () => (
   <>
     <Composition id="Playground" component={Playground} schema={playgroundSchema} calculateMetadata={playgroundMetadata} width={1080} height={1920} fps={60} durationInFrames={300} defaultProps={{
-      name: "style26-chulpan-bento" as const,
+      name: "style26-aysylu-runway" as const,
       safeZone: true,
       title: true,
     }} />
