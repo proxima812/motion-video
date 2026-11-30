@@ -12,6 +12,8 @@
   - Айсылу - стилистка (V81): no approved covers yet; studio backdrop + Didone masthead (Yeseva One), swatches, tags, flash cuts, glides behind a mask; look → detail → punchline; palettes fuchsia / cherry / noir; voice Jasmine `tj9wwIq7s2HekkDfg1KH`.
   - Чулпан - исследовательница (V81): no approved covers yet; graph-paper notebook, pen strokes, highlighter, specimen cards with IPA, scan-line wipes; question → evidence → discovery; palettes teal / slate / lagoon; voice Mishki `Jhqrj1kYppTq06Kj3KFa`.
 - Алсу was removed for good (2026-11-30): never use her (avatar, voice, preset, covers); five hosts remain.
+- Style 2026 looks (`src/kit/styles26`, `STYLE26_LOOK`): Ahu liquid glass, Alicja scrapbook, Kamilya museum, Aysylu runway, Chulpan x-ray; the spoken words always leave the host in her own way (never an on-screen caption bar). Relays V80 / V81 are built in them.
+- The republic is «Башкортостан» only, never «Башкирия» (text, voice, screen, captions).
 - A single-host tatarverse reel uses its host's preset by default (`SoloReel` with `look: true`, the host's Title / motion / elements, cover in one of her styles, one palette of her family, the next reel of that host takes another). «Основной» (default kit) stays for @const_proxima and reels without a preset. Duo / quad reels only when the reel needs them.
 - Never give a host another host's style, palette or cover styles. A new element goes into its host's preset file (and her `Showcase`).
 
