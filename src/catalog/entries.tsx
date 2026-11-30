@@ -44,7 +44,9 @@ import { Button } from "@/components/ui/button";
 import { Card as UiCard, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GshFlat } from "@/lib/remocn/gsh/gsh-ground";
 import { DOT_ORBIT_VARIANTS, DotOrbitBg, type DotOrbitVariant } from "../kit/DotOrbitBg";
-import { TatAvatar, type AvatarKey, type SpokenWord, type StanceKey } from "../kit/TatAvatar";
+import { TatAvatar, type AvatarKey, type Emotion, type SpokenWord, type StanceKey } from "../kit/TatAvatar";
+import { TatQuad } from "../kit/TatQuad";
+import { QUAD_FIT, type QuadHost } from "../kit/quadFit";
 import { TatDuo, type Turn } from "../kit/TatDuo";
 import { GLASS, K, count, shake } from "../kit/reel";
 import { Outro } from "../outro/Outro";
@@ -242,6 +244,39 @@ const CamDemo: React.FC<{ frame: number; keys: CamKey[]; lens?: Lens; float?: nu
     {children ?? <CamSet />}
   </Camera>
 );
+// Relay (kit/relay): each host comes into the frame her own way (preset motion.host), white sticker outline; then all four in a row
+const RELAY_ORDER: QuadHost[] = ["ahu", "kamilya", "alsu", "alicja"];
+const RELAY_POSE: Record<QuadHost, Emotion> = { ahu: "point-up", kamilya: "hand-on-heart", alsu: "victory", alicja: "heart-hands" };
+const RELAY_SEG = 80;
+const RelayDemo: React.FC<{ frame: number }> = ({ frame }) => {
+  const i = Math.floor(frame / RELAY_SEG);
+  if (i < 4) {
+    const h = RELAY_ORDER[i];
+    const P = PRESETS[h];
+    const a = i * RELAY_SEG;
+    const m = P.motion.host;
+    const st = !m ? {} : frame < a + RELAY_SEG - 16 ? m.enter(frame, a + 2) : m.exit(frame, a + RELAY_SEG - 16);
+    return (
+      <>
+        <P.Bg pal={P.palettes[0]} />
+        <P.Title text={`*${P.name}* ${P.role}`} frame={frame} at={a + 8} pal={P.palettes[0]} size={96} top={300} />
+        <AbsoluteFill style={{ ...st, transformOrigin: "370px 1920px" }}>
+          <TatAvatar frame={frame} keys={[{ at: -60, e: RELAY_POSE[h] }]} dir={`quad/${h}`} fit={QUAD_FIT[h]} stances={[{ at: 0, s: "right" }]} outline="#fff" />
+        </AbsoluteFill>
+      </>
+    );
+  }
+  const a = 4 * RELAY_SEG;
+  return (
+    <TatQuad
+      frame={frame}
+      outline="#fff"
+      turns={RELAY_ORDER.map((_, k) => ({ from: a + k * 20, who: k }))}
+      slots={RELAY_ORDER.map((h, k) => ({ keys: [{ at: -60, e: RELAY_POSE[h] }], words: [], dir: `quad/${h}`, fit: QUAD_FIT[h], style: frame < a + k * 20 - 8 ? { opacity: 0 } : (PRESETS[h].motion.host?.enter(frame, a + k * 20) ?? {}) }))}
+    />
+  );
+};
+
 const camEntry = (id: string, use: string, frames: number, render: (f: number) => React.ReactNode): Entry => ({ id, group: "shared", use, source: "kit/camera", frames, bg: "white", render });
 const CAMERA_ENTRIES: Entry[] = [
   camEntry("cam-push", "Медленный наезд (главная «дорогая» камера): объект 1 → 1.07 за 4 с, передний план растет быстрее — объем. Под каждым тезисом.", 300, (f) => <CamDemo frame={f} keys={slowPush({ at: 20, dur: 260 })} />),
@@ -986,6 +1021,15 @@ export const ENTRIES: Entry[] = [
       ["tv-power-off", "Выключение ТВ (canvas): в рендере падает, вместо него power-off.", "не использовался", 120, <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: 100, fontSize: 44, textAlign: "center" }}>tv-power-off не рендерится (нет canvas capture API) — используй power-off</AbsoluteFill>],
     ] as const
   ).map(([id, use, from, frames, el]): Entry => ({ id, group: "remocn", use, source: `components/remocn/${id} (${from})`, frames, bg: "none", render: () => <Gsh><InterScope>{el}</InterScope></Gsh> })),
+  {
+    id: "relay-hosts",
+    group: "shared",
+    use: "Эстафета (RelayReel, V80): четыре ведущие по очереди, каждая входит в кадр в своей манере (motion.host пресета: Ahu из-под края, Камиля растворяется, Алсу выпрыгивает, Alicja из блюра), белая обводка-стикер; в финале все в ряд.",
+    source: "kit/relay + presets",
+    frames: 4 * RELAY_SEG + 120,
+    bg: "white",
+    render: (f) => <RelayDemo frame={f} />,
+  },
   // Host presets (src/kit/presets): one entry per preset and palette - background, decor and the preset showcase
   ...PRESET_IDS.filter((id) => id !== "default").flatMap((id) =>
     PRESETS[id].palettes.map((pal): Entry => {
