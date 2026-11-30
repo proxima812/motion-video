@@ -5,22 +5,22 @@ import { Camera, type CamKey, type Lens } from "./camera";
 import { ReelShell, type Range, type SceneDef, type Sfx, type Vo } from "./reel";
 import { AVATAR, TatAvatar, type AvatarKey, type SpokenWord, type Stance, type StanceKey } from "./TatAvatar";
 import { TatQuad, type QuadSlot, type QuadTurn } from "./TatQuad";
-import { QUAD_FIT, type QuadHost } from "./quadFit";
+import { QUAD_FIT, type HostId } from "./quadFit";
 import { INK, PARAGRAPH } from "./design";
 import { PRESETS } from "./presets";
 import type { Palette } from "./presets/types";
 import type { Line } from "./talk";
 
-// «Эстафета» (relay, first: V80 «Кто такие татары»): the four @the_tatarverse hosts take turns in one reel.
+// «Эстафета» (relay, first: V80 «Кто такие татары»; six hosts: V81 «Кто такие башкиры»): the @the_tatarverse hosts take turns in one reel.
 // The reel is cut into host segments; inside her segment everything is in her preset: the background (Bg), scene
 // transitions (motion.scene), headings and elements (Title + her exports), the camera manner (HOST_CAM) and her own
 // way into and out of the frame (motion.host). Graphics-only scenes (`solo`) send the host out while her voice goes on.
-// Hosts wear a white sticker outline (StickerCover look). An optional finale gathers all four in a row (TatQuad),
-// each popping in her own way on her line. Voice: scripts/talk.py (who: ahu | alicja | kamilya | alsu).
+// Hosts wear a white sticker outline (StickerCover look). An optional finale gathers them in a row (TatQuad: 4 or 6),
+// each popping in her own way on her line. Voice: scripts/talk.py (who: ahu | alicja | kamilya | alsu | aysylu | chulpan).
 // Rules: .claude/skills/new-v/SKILL.md «Эстафета».
 
 export type RelaySeg = {
-  host: QuadHost;
+  host: HostId;
   /** frames of the segment: her background, her avatar (minus solo scenes) */
   range: Range;
   pal: Palette;
@@ -28,14 +28,14 @@ export type RelaySeg = {
   stances?: StanceKey[];
 };
 /** host = whose preset transition the scene uses; solo = graphics only, the host leaves the frame */
-export type RelayScene = { range: Range; El: React.FC<{ frame: number }>; host: QuadHost; solo?: boolean };
+export type RelayScene = { range: Range; El: React.FC<{ frame: number }>; host: HostId; solo?: boolean };
 export type RelayFinale = {
   range: Range;
-  /** left to right */
-  order: readonly [QuadHost, QuadHost, QuadHost, QuadHost];
-  keys: Record<QuadHost, AvatarKey[]>;
+  /** left to right (4 or 6 hosts) */
+  order: readonly HostId[];
+  keys: Partial<Record<HostId, AvatarKey[]>>;
   /** frame each host pops in */
-  at: Record<QuadHost, number>;
+  at: Partial<Record<HostId, number>>;
 };
 export type RelayCfg = {
   lines: Line[];
@@ -52,15 +52,19 @@ export type RelayCfg = {
 };
 
 /** Camera manner of each host (new-v SKILL «Камера»): lens, float px, aperture */
-export const HOST_CAM: Record<QuadHost, { lens: Lens; float: number; aperture: number }> = {
+export const HOST_CAM: Record<HostId, { lens: Lens; float: number; aperture: number }> = {
   ahu: { lens: "tele", float: 3, aperture: 8 },
   kamilya: { lens: "tele", float: 2.5, aperture: 3 },
   alsu: { lens: "tele", float: 4, aperture: 7 },
   alicja: { lens: "tele", float: 6, aperture: 13 },
+  // Aysylu: a fashion shoot - shallow focus, the camera glides along the runway (truck) and racks focus to the detail
+  aysylu: { lens: "tele", float: 4, aperture: 11 },
+  // Chulpan: a lab - deep focus, precise moves (pedestal down the notes, slow push into the detail)
+  chulpan: { lens: "tele", float: 2, aperture: 4 },
 };
 
 /** Scene camera in the host's manner; keys = moves (slowPush, rackFocus, arc, whip...) */
-export const HostCam: React.FC<{ frame: number; host: QuadHost; keys?: CamKey[]; focus?: number; aperture?: number; lens?: Lens; float?: number; children: React.ReactNode }> = ({ frame, host, keys = [], focus = 1, aperture, lens, float, children }) => {
+export const HostCam: React.FC<{ frame: number; host: HostId; keys?: CamKey[]; focus?: number; aperture?: number; lens?: Lens; float?: number; children: React.ReactNode }> = ({ frame, host, keys = [], focus = 1, aperture, lens, float, children }) => {
   const c = HOST_CAM[host];
   return (
     <Camera frame={frame} keys={keys} lens={lens ?? c.lens} float={float ?? c.float} aperture={aperture ?? c.aperture} focus={focus}>
@@ -81,11 +85,11 @@ const FALLBACK = {
   enter: (f: number, at: number): React.CSSProperties => ({ opacity: progress(f, at, at + 12) }),
   exit: (f: number, at: number): React.CSSProperties => ({ opacity: 1 - progress(f, at, at + 12) }),
 };
-const hostMotion = (h: QuadHost) => PRESETS[h].motion.host ?? FALLBACK;
+const hostMotion = (h: HostId) => PRESETS[h].motion.host ?? FALLBACK;
 const OUT = 30; // frames an exit may take
 
 /** the host's wrapper style at frame f for her visible intervals [enter, exit); null = she is not in the frame */
-const showStyle = (f: number, host: QuadHost, shows: Range[]): React.CSSProperties | null => {
+const showStyle = (f: number, host: HostId, shows: Range[]): React.CSSProperties | null => {
   const m = hostMotion(host);
   for (const [a, b] of shows) {
     if (f < a - 8 || f >= b + OUT) continue;
@@ -118,10 +122,10 @@ const inside = (f: number, rs: Range[]) => rs.some(([a, b]) => f >= a && f < b);
 const early = (keys: AvatarKey[]): AvatarKey[] => (keys.length ? [{ ...keys[0], at: keys[0].at - 60 }, ...keys.slice(1)] : keys);
 
 /** frames each host's exit takes (motion.host.exit): at a hand-over she is gone before the next host comes in */
-const HOST_OUT: Record<QuadHost, number> = { ahu: 10, kamilya: 24, alsu: 10, alicja: 16 };
+const HOST_OUT: Record<HostId, number> = { ahu: 10, kamilya: 24, alsu: 10, alicja: 16, aysylu: 12, chulpan: 14 };
 
 /** background in-fade per host (frames around the segment start) */
-const BG_IN: Record<QuadHost, number> = { ahu: 8, kamilya: 24, alsu: 10, alicja: 18 };
+const BG_IN: Record<HostId, number> = { ahu: 8, kamilya: 24, alsu: 10, alicja: 18, aysylu: 8, chulpan: 14 };
 
 export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
   const { lines, end, music, musicLevel = [0.06, 0.12], segs, scenes, sfx, finale, outline = "#fff" } = cfg;
@@ -150,9 +154,9 @@ export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
   const fin = React.useMemo(() => {
     if (!finale) return null;
     const ls = lines.filter((l) => l.from >= finale.range[0] && l.from < finale.range[1]);
-    const turns: QuadTurn[] = ls.map((l) => ({ from: l.from, who: finale.order.indexOf(l.who as QuadHost) }));
-    const words = Object.fromEntries(finale.order.map((h) => [h, ls.filter((l) => l.who === h).flatMap((l) => l.words)])) as Record<QuadHost, SpokenWord[]>;
-    const keys = Object.fromEntries(finale.order.map((h) => [h, early(finale.keys[h])])) as Record<QuadHost, AvatarKey[]>;
+    const turns: QuadTurn[] = ls.map((l) => ({ from: l.from, who: finale.order.indexOf(l.who as HostId) }));
+    const words = Object.fromEntries(finale.order.map((h) => [h, ls.filter((l) => l.who === h).flatMap((l) => l.words)])) as Record<HostId, SpokenWord[]>;
+    const keys = Object.fromEntries(finale.order.map((h) => [h, early(finale.keys[h] ?? [{ at: finale.range[0], e: "neutral" }])])) as Record<HostId, AvatarKey[]>;
     return { turns, words, keys };
   }, [finale, lines]);
 
@@ -201,7 +205,7 @@ export const RelayReel: React.FC<{ cfg: RelayCfg }> = ({ cfg }) => {
                 words: fin.words[h],
                 dir: `quad/${h}`,
                 fit: QUAD_FIT[h],
-                style: frame < finale.at[h] - 8 ? { opacity: 0 } : hostMotion(h).enter(frame, finale.at[h]),
+                style: frame < (finale.at[h] ?? finale.range[0]) - 8 ? { opacity: 0 } : hostMotion(h).enter(frame, finale.at[h] ?? finale.range[0]),
               }),
             )}
           />
