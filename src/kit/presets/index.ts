@@ -7,11 +7,13 @@
 import { AHU } from "./ahu";
 import { ALICJA } from "./alicja";
 import { ALSU } from "./alsu";
+import { AYSYLU } from "./aysylu";
+import { CHULPAN } from "./chulpan";
 import { DEFAULT_PRESET } from "./default";
 import { KAMILYA } from "./kamilya";
 import type { HostPreset, Palette, PresetId } from "./types";
 
-export const PRESETS: Record<PresetId, HostPreset> = { default: DEFAULT_PRESET, ahu: AHU, alicja: ALICJA, kamilya: KAMILYA, alsu: ALSU };
+export const PRESETS: Record<PresetId, HostPreset> = { default: DEFAULT_PRESET, ahu: AHU, alicja: ALICJA, kamilya: KAMILYA, alsu: ALSU, aysylu: AYSYLU, chulpan: CHULPAN };
 export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 
 export const getPreset = (id: string | undefined): HostPreset => PRESETS[(id ?? "default") as PresetId] ?? DEFAULT_PRESET;

@@ -3,15 +3,16 @@ import type { SpringConfig } from "../../stage/motion";
 import type { Emotion } from "../TatAvatar";
 import type { Range } from "../reel";
 import type { Palette as TalkPalette } from "../talk";
-import type { QuadHost } from "../quadFit";
+import type { HostId } from "../quadFit";
 
-// Host presets: every @the_tatarverse host (Ahu, Alicja, Kamilya, Alsu) has her own animation style, elements,
+// Host presets: every @the_tatarverse host (Ahu, Alicja, Kamilya, Alsu, Aysylu, Chulpan) has her own animation style, elements,
 // decor and way of telling the idea; "default" = the shared kit as before (@const_proxima, reels without a preset).
 // Each host's look continues her cover styles (the 7 approved ones in src/cover/CoverStyles.tsx, 2026-11-23):
 // Ahu - timer / giant-number, Alicja - bubble, Kamilya - form-stamp / map, Alsu - sticker / big-type.
+// Aysylu (fashion magazine) and Chulpan (research notebook) joined in V81; they have no approved cover styles yet.
 // Rules: .claude/skills/new-v/SKILL.md «Пресеты ведущих».
 
-export type PresetId = QuadHost | "default";
+export type PresetId = HostId | "default";
 export type CoverStyle = "timer" | "sticker" | "bubble" | "big-type" | "form-stamp" | "map" | "giant-number";
 
 /** One palette of a host's family (same fields as the talk / solo palette + CoverStyles CoverPal).
