@@ -4,6 +4,7 @@ import { PaperTexture } from "@paper-design/shaders-react";
 import { loadFont as loadCaveat } from "@remotion/google-fonts/Caveat";
 import type { SpeechProps } from "../TatAvatar";
 import { ease, lerp, progress } from "../../stage/motion";
+import type { HostId } from "../quadFit";
 import { GEIST, GEIST_MONO, Host, onTwos, posePhoto, rand, rgba, say, ShaderGate } from "./shared";
 
 // Alicja - подруга, style 2026 «Scrapbook». World: her memory album - real paper (shader), polaroids that develop,
@@ -107,15 +108,15 @@ const Doodle: React.FC<{ frame: number; at: number; d: string; x: number; y: num
 };
 
 /** polaroid that develops: milky -> warm colour */
-const Polaroid: React.FC<{ frame: number; at: number; x: number; y: number; rot: number; pose: string; caption: string }> = ({ frame, at, x, y, rot, pose, caption }) => {
+const Polaroid: React.FC<{ frame: number; at: number; x: number; y: number; rot: number; pose: string; caption: string; host?: HostId; backdrop?: string; scale?: number }> = ({ frame, at, x, y, rot, pose, caption, host = "alicja", backdrop, scale = 1 }) => {
   const f = onTwos(frame);
   const drop = progress(f, at, at + 8);
   if (drop <= 0) return null;
   const dev = ease.inOut(progress(f, at + 10, at + 110));
   return (
-    <div style={{ position: "absolute", left: x, top: y, width: 380, padding: "22px 22px 86px", background: "#FFFDF8", transform: `rotate(${rot + (1 - drop) * 6}deg) translateY(${(1 - drop) * -40}px) scale(${lerp(1.08, 1, drop)})`, boxShadow: "0 2px 0 rgba(0,0,0,0.04), 0 26px 40px -16px rgba(80,50,10,0.35)" }}>
-      <div style={{ position: "relative", width: 336, height: 336, overflow: "hidden", background: `radial-gradient(120% 90% at 30% 20%, #FFE3A8, ${P.vivid} 55%, #A2622A)` }}>
-        <Img src={posePhoto("alicja", pose)} style={{ position: "absolute", left: -60, top: 14, width: 456, height: 498, objectFit: "contain", objectPosition: "50% 0%" }} />
+    <div style={{ position: "absolute", left: x, top: y, width: 380, padding: "22px 22px 86px", background: "#FFFDF8", transform: `rotate(${rot + (1 - drop) * 6}deg) translateY(${(1 - drop) * -40}px) scale(${lerp(1.08, 1, drop) * scale})`, transformOrigin: "0 0", boxShadow: "0 2px 0 rgba(0,0,0,0.04), 0 26px 40px -16px rgba(80,50,10,0.35)" }}>
+      <div style={{ position: "relative", width: 336, height: 336, overflow: "hidden", background: backdrop ?? `radial-gradient(120% 90% at 30% 20%, #FFE3A8, ${P.vivid} 55%, #A2622A)` }}>
+        <Img src={posePhoto(host, pose)} style={{ position: "absolute", left: -60, top: 14, width: 456, height: 498, objectFit: "contain", objectPosition: "50% 0%" }} />
         {/* the film is still developing */}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(160deg, #DDE4E6, #C9D2D6)", opacity: 1 - dev }} />
         <div style={{ position: "absolute", inset: 0, background: "rgba(255,190,110,0.16)", mixBlendMode: "multiply" }} />
@@ -229,4 +230,43 @@ export const Alicja26: React.FC<{ frame: number }> = ({ frame }) => {
       <Host frame={frame} host="alicja" words={WORDS} speech={Scraps} keys={[{ at: 0, e: "dreamy" }, { at: L2[0].f, e: "waving" }, { at: L3[0].f, e: "delighted" }, { at: L4[0].f, e: "hand-on-heart" }, { at: L4[4].f + 10, e: "touched" }]} />
     </AbsoluteFill>
   );
+};
+
+/* ───────── exports for reels (relay look: src/kit/styles26/look.ts) ───────── */
+/** her world: real paper + the boil filter used by every hand-drawn line */
+export const AlicjaWorld: React.FC<{ frame: number }> = ({ frame }) => (
+  <AbsoluteFill style={{ background: PAPER }}>
+    <Boil frame={frame} />
+    <ShaderGate style={{ inset: 0 }} label="alicja paper">
+      <PaperTexture speed={0} frame={0} fit="cover" scale={1} colorBack={PAPER} colorPaper={PAPER} colorShadow="#C9A97A" roughness={0.35} fiber={0.45} fiberSize={0.4} folds={0.35} wrinkles={0.6} wrinkleSize={0.5} crumples={0.25} drops={0.2} seed={7} width={1080} height={1920} />
+    </ShaderGate>
+  </AbsoluteFill>
+);
+export { CutWord, Doodle, Handwrite, Polaroid, Tape, torn };
+export const AlicjaSpeech = Scraps;
+export const ALICJA = { P, INK, PAPER, HAND };
+/** scene transition: the album page turns in and away, on twos */
+export const alicjaScene = (frame: number, [a, b]: readonly [number, number]): React.CSSProperties => {
+  const f = onTwos(frame);
+  const i = a === 0 ? 1 : ease.out(progress(f, a - 2, a + 14));
+  const o = ease.in(progress(f, b - 2, b + 14));
+  if (i <= 0 || o >= 1) return { opacity: 0 };
+  return { transform: `perspective(2200px) rotateY(${(1 - i) * 70 - o * 96}deg)`, transformOrigin: "0% 50%", opacity: o > 0.92 ? 0 : 1, filter: `brightness(${1 - (1 - i) * 0.1 - o * 0.15})` };
+};
+/** hand-drawn doodles (path data in their own box w x h) */
+export const DOODLE: Record<string, { d: string; w: number; h: number }> = {
+  heart: { d: "M90 160 C 20 110, 0 60, 30 30 C 55 6, 85 20, 90 50 C 96 20, 126 6, 150 30 C 180 60, 160 110, 90 160 Z", w: 180, h: 170 },
+  arrow: { d: "M190 100 C 140 110, 90 90, 60 40 M60 40 L 52 74 M60 40 L 92 52", w: 200, h: 120 },
+  underline: { d: "M6 30 C 120 6, 240 54, 360 28 C 470 6, 580 50, 690 24", w: 700, h: 60 },
+  cup: { d: "M30 40 L 40 120 C 42 134, 112 134, 114 120 L 124 40 Z M124 60 C 150 58, 152 96, 120 100 M50 26 C 44 14, 58 8, 52 -4 M78 26 C 72 14, 86 8, 80 -4", w: 160, h: 140 },
+  plate: { d: "M10 70 C 10 30, 230 30, 230 70 C 230 110, 10 110, 10 70 Z M50 70 C 50 50, 190 50, 190 70 C 190 90, 50 90, 50 70 Z M80 60 C 100 50, 140 50, 160 62", w: 240, h: 120 },
+  jar: { d: "M40 40 L 120 40 L 124 60 C 150 70, 150 150, 130 170 L 30 170 C 10 150, 10 70, 36 60 Z M36 60 L 124 60 M60 100 C 70 90, 90 90, 100 100 C 90 112, 70 112, 60 100 Z", w: 160, h: 180 },
+  bee: { d: "M40 50 C 40 30, 90 30, 90 50 C 90 70, 40 70, 40 50 Z M55 33 L 55 67 M72 33 L 72 67 M50 34 C 40 10, 64 8, 62 32 M70 32 C 76 8, 100 14, 82 36", w: 120, h: 80 },
+  plane: { d: "M10 60 L 150 20 L 120 70 Z M120 70 L 100 110 L 90 64 M150 20 L 90 64", w: 160, h: 120 },
+  pin: { d: "M40 10 C 70 10, 76 40, 64 58 L 40 96 L 16 58 C 4 40, 10 10, 40 10 Z M40 30 C 50 30, 50 46, 40 46 C 30 46, 30 30, 40 30 Z", w: 80, h: 100 },
+  book: { d: "M10 20 C 50 10, 90 14, 110 30 C 130 14, 170 10, 210 20 L 210 130 C 170 120, 130 124, 110 140 C 90 124, 50 120, 10 130 Z M110 30 L 110 140", w: 220, h: 150 },
+  towel: { d: "M10 10 L 170 10 L 170 140 L 10 140 Z M10 40 L 170 40 M10 110 L 170 110 M30 140 L 30 160 M60 140 L 60 160 M90 140 L 90 160 M120 140 L 120 160 M150 140 L 150 160", w: 180, h: 170 },
+  flute: { d: "M20 200 L 200 20 M34 208 L 208 34 M20 200 L 34 208 M200 20 L 208 34 M80 152 L 90 142 M110 122 L 120 112 M140 92 L 150 82", w: 230, h: 230 },
+  note: { d: "M20 80 C 20 66, 44 66, 44 80 C 44 94, 20 94, 20 80 Z M44 80 L 44 14 L 70 24", w: 80, h: 100 },
+  star: { d: "M50 6 L 62 38 L 96 40 L 70 60 L 80 94 L 50 74 L 20 94 L 30 60 L 4 40 L 38 38 Z", w: 100, h: 100 },
 };

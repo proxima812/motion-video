@@ -52,7 +52,7 @@ const NUM = { top: 720, size: 540 };
 const numFill: React.CSSProperties = { color: "transparent", backgroundImage: `linear-gradient(180deg, #34B98C 0%, ${P.main} 62%, #08402F 100%)`, WebkitBackgroundClip: "text", backgroundClip: "text" };
 /** slot-machine digit: spins while she asks, lands on `to` when she says it */
 const SPIN = 0.22; // digits per frame while spinning
-const Digit: React.FC<{ frame: number; at: number; to: number; phase?: number }> = ({ frame, at, to, phase = 0 }) => {
+const Digit: React.FC<{ frame: number; at: number; to: number; phase?: number; size?: number; fill?: React.CSSProperties }> = ({ frame, at, to, phase = 0, size = NUM.size, fill = numFill }) => {
   const free = (t: number) => Math.max(0, t - 8) * SPIN + phase;
   const p0 = free(at);
   const target = Math.ceil(p0 / 10) * 10 + 10 + to;
@@ -60,10 +60,10 @@ const Digit: React.FC<{ frame: number; at: number; to: number; phase?: number }>
   const p = frame < at ? free(frame) : p0 + (target - p0) * k;
   const fast = frame < at || k < 0.8;
   return (
-    <div style={{ width: NUM.size * 0.6, height: NUM.size, overflow: "hidden", position: "relative" }}>
-      <div style={{ transform: `translateY(${-p * NUM.size}px)`, filter: fast ? `blur(${frame < at ? 4 : (1 - k) * 5}px)` : undefined }}>
+    <div style={{ width: size * 0.6, height: size, overflow: "hidden", position: "relative" }}>
+      <div style={{ transform: `translateY(${-p * size}px)`, filter: fast ? `blur(${frame < at ? 4 : (1 - k) * 5}px)` : undefined }}>
         {Array.from({ length: 60 }, (_, i) => (
-          <div key={i} style={{ height: NUM.size, lineHeight: 1, textAlign: "center", ...numFill }}>
+          <div key={i} style={{ height: size, lineHeight: 1, textAlign: "center", ...fill }}>
             {i % 10}
           </div>
         ))}
@@ -77,6 +77,26 @@ const NumberLayer: React.FC<{ frame: number }> = ({ frame }) => (
     <div style={{ width: NUM.size * 0.22, height: NUM.size, lineHeight: 1, opacity: progress(frame, W2[0].f + 20, W2[0].f + 28), ...numFill }}>,</div>
     <Digit frame={frame} at={W2[2].f} to={7} phase={4.5} />
   </div>
+);
+
+/** Slot-machine number for any figure ("4 713 669", "1812"): digits spin from `from`, land one by one from `at` (step frames apart) */
+export const SlotNumber: React.FC<{ frame: number; text: string; from: number; at: number; step?: number; size: number; top: number; left?: number; color?: [string, string]; style?: React.CSSProperties }> = ({ frame, text, from, at, step = 6, size, top, left, color = ["#34B98C", P.main], style }) => {
+  const fill: React.CSSProperties = { color: "transparent", backgroundImage: `linear-gradient(180deg, ${color[0]} 0%, ${color[1]} 70%)`, WebkitBackgroundClip: "text", backgroundClip: "text" };
+  let d = 0;
+  return (
+    <div style={{ position: "absolute", left: left ?? 0, right: left === undefined ? 0 : undefined, top, display: "flex", justifyContent: left === undefined ? "center" : "flex-start", opacity: progress(frame, from, from + 12), fontFamily: `${GEIST}, sans-serif`, fontWeight: 800, fontSize: size, letterSpacing: "-0.06em", fontVariantNumeric: "tabular-nums", ...style }}>
+      {text.split("").map((ch, i) => {
+        if (!/\d/.test(ch)) return <div key={i} style={{ width: size * (ch === " " ? 0.2 : 0.26), height: size, lineHeight: 1, ...fill }}>{ch === " " ? "" : ch}</div>;
+        const k = d++;
+        return <Digit key={i} frame={Math.max(frame, from)} at={at + k * step} to={Number(ch)} phase={k * 3.7} size={size} fill={fill} />;
+      })}
+    </div>
+  );
+};
+
+/** Glass chip with a short mono label (facts, sources, «проверь себя») */
+export const GlassChip: React.FC<{ frame: number; at: number; text: string; x: number; y: number; size?: number; color?: string; mono?: boolean }> = ({ frame, at, text, x, y, size = 26, color = P.main, mono = true }) => (
+  <div style={{ position: "absolute", left: x, top: y, display: "inline-flex", ...glass(999, 0.3), padding: `${size * 0.46}px ${size}px`, fontFamily: mono ? `${GEIST_MONO}, monospace` : `${GEIST}, sans-serif`, fontWeight: mono ? 500 : 700, fontSize: size, letterSpacing: mono ? "0.1em" : "-0.01em", color, whiteSpace: "nowrap", ...blurIn(frame, at, SPRING.snappy, 18, 12) }}>{text}</div>
 );
 
 /** a slab of thick glass: the layer under it is drawn again inside, bent at the rim and magnified */
@@ -94,10 +114,7 @@ const Slab: React.FC<{ id: string; x: number; y: number; w: number; h: number; r
 );
 
 /* ───────── glass tubes with liquid (data) ───────── */
-const Tube: React.FC<{ frame: number; cx: number; level: number; at: number; dur: number; value: string; label: string; tint: string; top0: string }> = ({ frame, cx, level, at, dur, value, label, tint, top0 }) => {
-  const W = 200;
-  const H = 600;
-  const top = 520;
+const Tube: React.FC<{ frame: number; cx: number; level: number; at: number; dur: number; value: string; label: string; tint: string; top0: string; W?: number; H?: number; top?: number; unit?: string }> = ({ frame, cx, level, at, dur, value, label, tint, top0, W = 200, H = 600, top = 520, unit = "млн" }) => {
   const inT = springAt(frame, at - 26, SPRING.smooth);
   const fill = ease.out(progress(frame, at, at + dur)) * level;
   const settle = progress(frame, at + dur, at + dur + 90);
@@ -114,7 +131,7 @@ const Tube: React.FC<{ frame: number; cx: number; level: number; at: number; dur
       {/* value over the tube */}
       <div style={{ position: "absolute", left: -60, right: -60, top: -128, textAlign: "center", fontFamily: `${GEIST}, sans-serif`, fontWeight: 800, fontSize: 96, letterSpacing: "-0.05em", color: tint, opacity: progress(frame, at + 6, at + 16) }}>
         {value}
-        <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em", marginLeft: 8 }}>млн</span>
+        {unit && <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em", marginLeft: 8 }}>{unit}</span>}
       </div>
       {/* the tube */}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, ...glass(W / 2, 0.18), overflow: "hidden" }}>
@@ -249,4 +266,19 @@ export const Ahu26: React.FC<{ frame: number }> = ({ frame }) => {
       />
     </AbsoluteFill>
   );
+};
+
+/* ───────── exports for reels (relay look: src/kit/styles26/look.ts) ───────── */
+export const AhuWorld = Bg;
+export const GlassSlab = Slab;
+export const GlassTube = Tube;
+export const AhuSpeech = Island;
+export const AHU = { P, INK };
+/** scene transition: from glass blur to sharp, out into blur */
+export const ahuScene = (frame: number, [a, b]: readonly [number, number]): React.CSSProperties => {
+  const i = a === 0 ? 1 : ease.out(progress(frame, a - 2, a + 14));
+  const o = ease.in(progress(frame, b - 2, b + 12));
+  if (i <= 0 || o >= 1) return { opacity: 0 };
+  const blur = (1 - i) * 18 + o * 16;
+  return { opacity: Math.min(i, 1 - o), filter: blur > 0.2 ? `blur(${blur}px)` : undefined, transform: `scale(${1 + (1 - i) * 0.04 - o * 0.03})` };
 };

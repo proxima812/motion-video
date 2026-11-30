@@ -27,8 +27,8 @@ const WORDS = [...L1, ...L2, ...L3, ...L4];
 const B2 = 196; // dolly to the next exhibit
 
 /** gold-leaf type: liquid metal shader on the text shape */
-const Gilded: React.FC<{ frame: number; text: string; size: number; w: number; h: number; italic?: boolean; x: number; y: number; at: number }> = ({ frame, text, size, w, h, italic, x, y, at }) => {
-  const img = useTextImage({ lines: [text], family: italic ? SERIF_I : SERIF, weight: italic ? 600 : 700, size, w, h, color: "#000", align: "left", italic, top: (h - size) / 2, left: 8 });
+const Gilded: React.FC<{ frame: number; text: string; size: number; w: number; h: number; italic?: boolean; x: number; y: number; at: number; align?: "left" | "center" }> = ({ frame, text, size, w, h, italic, x, y, at, align = "left" }) => {
+  const img = useTextImage({ lines: [text], family: italic ? SERIF_I : SERIF, weight: italic ? 600 : 700, size, w, h, color: "#000", align, italic, top: (h - size) / 2, left: 8, fit: true });
   const k = ease.out(progress(frame, at, at + 40));
   if (!img) return null;
   return (
@@ -207,3 +207,100 @@ export const Kamilya26: React.FC<{ frame: number }> = ({ frame }) => {
     </AbsoluteFill>
   );
 };
+
+/* ───────── exports for reels (relay look: src/kit/styles26/look.ts) ───────── */
+/** her world: a bright gallery wall and floor */
+export const KamilyaWorld: React.FC<{ frame: number }> = () => (
+  <AbsoluteFill style={{ background: WALL }}>
+    <AbsoluteFill style={{ background: `radial-gradient(90% 55% at 60% 38%, #FBF8F3, ${WALL} 70%)` }} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 1420, bottom: 0, background: "linear-gradient(180deg, #E4DBD0, #EFE8DF 40%, #F3EEE8)" }} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 1416, height: 6, background: "linear-gradient(180deg, rgba(80,55,40,0.12), transparent)" }} />
+  </AbsoluteFill>
+);
+export { Gilded, Marker, Spot, Engraving as PastryEngraving };
+export const KamilyaSpeech = Guide;
+export const KAMILYA = { P, INK, WALL, GOLD, SERIF, SERIF_I };
+/** scene transition: a slow museum dissolve */
+export const kamilyaScene = (frame: number, [a, b]: readonly [number, number]): React.CSSProperties => {
+  const i = a === 0 ? 1 : ease.inOut(progress(frame, a - 6, a + 22));
+  const o = ease.inOut(progress(frame, b - 6, b + 18));
+  if (i <= 0 || o >= 1) return { opacity: 0 };
+  const blur = (1 - i) * 8 + o * 8;
+  return { opacity: Math.min(i, 1 - o), filter: blur > 0.2 ? `blur(${blur}px)` : undefined };
+};
+/** gold text without a shader (dates, small gilded words) */
+export const goldText: React.CSSProperties = { color: "transparent", backgroundImage: "linear-gradient(180deg, #F3D995 0%, #C8963A 45%, #F7E2A6 60%, #9E7128 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", filter: "drop-shadow(0 2px 1px rgba(90,60,20,0.35))" };
+
+/** line art that draws itself (engraving): closed `shape` gets hatching inside, `lines` are drawn after it */
+export const LineArt: React.FC<{ frame: number; at: number; w: number; h: number; shape: string; lines?: string[]; hatch?: number; dur?: number; id: string; stroke?: number }> = ({ frame, at, w, h, shape, lines = [], hatch = 0.5, dur = 50, id, stroke = 4 }) => {
+  const k = (a: number, d = dur) => ease.inOut(progress(frame, at + a, at + a + d));
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ overflow: "visible" }}>
+      <defs>
+        <clipPath id={`la-${id}`}>
+          <path d={shape} />
+        </clipPath>
+      </defs>
+      {hatch > 0 && (
+        <g clipPath={`url(#la-${id})`} opacity={k(dur * 0.5, dur)}>
+          {Array.from({ length: Math.ceil((w + h) / 9) }, (_, i) => (
+            <line key={i} x1={w * 0.45 + i * 9} y1={0} x2={w * 0.45 + i * 9 - h * 0.45} y2={h} stroke={INK} strokeWidth={1.4} opacity={hatch} />
+          ))}
+        </g>
+      )}
+      <path d={shape} pathLength={1} fill="none" stroke={INK} strokeWidth={stroke} strokeDasharray="1 1" strokeDashoffset={1 - k(0)} strokeLinejoin="round" strokeLinecap="round" />
+      {lines.map((d, i) => (
+        <path key={i} d={d} pathLength={1} fill="none" stroke={INK} strokeWidth={stroke * 0.6} strokeDasharray="1 1" strokeDashoffset={1 - k(dur * 0.4 + i * 6, dur * 0.6)} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </svg>
+  );
+};
+/** engravings for exhibits (shape = closed outline, lines = details); boxes w x h */
+export const ENGRAVING: Record<string, { w: number; h: number; shape: string; lines: string[] }> = {
+  mountains: {
+    w: 460,
+    h: 240,
+    shape: "M0 220 L 64 128 L 104 160 L 168 58 L 222 128 L 276 84 L 338 150 L 380 118 L 460 220 Z",
+    lines: ["M168 58 L 156 150", "M276 84 L 290 160", "M64 128 L 76 190", "M380 118 L 372 180", "M0 220 L 460 220", "M150 80 L 182 74", "M262 102 L 292 98"],
+  },
+  wolf: {
+    w: 360,
+    h: 330,
+    shape: "M70 316 C 58 240, 70 180, 100 140 L 92 52 L 142 110 C 172 98, 204 96, 232 104 L 314 150 C 334 160, 336 180, 318 186 L 262 194 C 250 212, 236 224, 214 230 C 202 262, 198 290, 202 316 Z",
+    lines: ["M100 74 L 132 116", "M196 128 C 206 120, 220 122, 228 132 C 216 136, 206 136, 196 128 Z", "M318 156 C 328 160, 332 168, 324 176", "M316 186 C 290 190, 270 188, 254 180", "M112 206 L 132 236", "M124 256 L 146 276", "M156 214 L 166 246", "M232 104 C 250 120, 262 136, 270 150"],
+  },
+  medal: {
+    w: 320,
+    h: 320,
+    shape: "M160 10 C 243 10, 310 77, 310 160 C 310 243, 243 310, 160 310 C 77 310, 10 243, 10 160 C 10 77, 77 10, 160 10 Z",
+    lines: ["M160 40 C 226 40, 280 94, 280 160 C 280 226, 226 280, 160 280 C 94 280, 40 226, 40 160 C 40 94, 94 40, 160 40 Z", "M70 230 C 60 190, 62 140, 84 104", "M250 230 C 260 190, 258 140, 236 104", "M74 200 L 58 192 M70 170 L 54 160 M74 140 L 60 128", "M246 200 L 262 192 M250 170 L 266 160 M246 140 L 260 128"],
+  },
+};
+/** museum wall label: title in serif, lines in small sans, mono inventory line */
+export const WallLabel: React.FC<{ frame: number; at: number; x: number; y: number; w?: number; title: string; lines?: string[]; inv?: string }> = ({ frame, at, x, y, w = 420, title, lines = [], inv }) => (
+  <div style={{ position: "absolute", left: x, top: y, width: w, padding: "20px 26px", background: "#fff", boxShadow: "0 8px 20px -12px rgba(60,40,30,0.4)", opacity: progress(frame, at, at + 16) }}>
+    <div style={{ fontFamily: `${SERIF}, serif`, fontWeight: 700, fontSize: 44, lineHeight: 1, color: P.main }}>{title}</div>
+    {lines.map((l) => (
+      <div key={l} style={{ marginTop: 10, fontFamily: `${GEIST}, sans-serif`, fontWeight: 500, fontSize: 24, lineHeight: 1.2, color: INK }}>{l}</div>
+    ))}
+    {inv && <div style={{ marginTop: 8, fontFamily: `${GEIST_MONO}, monospace`, fontSize: 18, letterSpacing: "0.12em", color: rgba(INK, 0.55) }}>{inv}</div>}
+  </div>
+);
+/** glass vitrine on a plinth; children = the exhibit inside (absolute, in the glass box) */
+export const Vitrine: React.FC<{ frame: number; x: number; y: number; w: number; h: number; plinth?: number; sweepAt?: number; children?: React.ReactNode }> = ({ frame, x, y, w, h, plinth = 220, sweepAt = 0, children }) => (
+  <>
+    <div style={{ position: "absolute", left: x - 16, top: y + h, width: w + 32, height: plinth, background: "linear-gradient(180deg, #FFFDFA, #EDE5DB)", boxShadow: "inset 0 2px 0 #fff, 0 30px 50px -30px rgba(60,40,30,0.4)" }} />
+    <div style={{ position: "absolute", left: x - 6, top: y - 18, width: w + 12, height: 18, background: "linear-gradient(180deg, #F7F4F0, #D9D1C7)" }} />
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, overflow: "hidden", background: "rgba(255,255,255,0.14)", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 60px rgba(255,255,255,0.45)" }}>
+      {children}
+      <div style={{ position: "absolute", top: -200, bottom: -200, width: 90, left: lerp(-160, w + 60, ease.inOut(progress(frame, sweepAt, sweepAt + 54))), transform: "rotate(18deg)", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent)" }} />
+      <div style={{ position: "absolute", top: -100, bottom: -100, width: 34, left: w * 0.8, transform: "rotate(18deg)", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)" }} />
+    </div>
+  </>
+);
+/** gilt picture frame; children inside the passe-partout */
+export const GiltFrame: React.FC<{ frame: number; at: number; x: number; y: number; w: number; h: number; children?: React.ReactNode }> = ({ frame, at, x, y, w, h, children }) => (
+  <div style={{ position: "absolute", left: x, top: y, width: w, height: h, padding: 20, background: "linear-gradient(135deg, #F1D58E, #B8893A 40%, #F6DE9C 60%, #A67A30)", boxShadow: "0 30px 50px -26px rgba(60,40,30,0.5)", opacity: progress(frame, at, at + 20) }}>
+    <div style={{ position: "relative", width: "100%", height: "100%", background: "#F8F4EE", boxShadow: "inset 0 0 0 2px rgba(150,110,40,0.5), inset 0 10px 30px rgba(60,40,30,0.18)", overflow: "hidden" }}>{children}</div>
+  </div>
+);

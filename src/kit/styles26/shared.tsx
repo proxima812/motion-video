@@ -52,6 +52,36 @@ export const blurIn = (frame: number, at: number, cfg: SpringConfig = SPRING.smo
   return { opacity: k, filter: k < 0.999 ? `blur(${(1 - k) * blur}px)` : undefined, transform: `translateY(${(1 - t) * rise}px)` };
 };
 
+/** Kinetic line: each word comes in (blur -> sharp) exactly when it is spoken; `key` words get keyStyle */
+export const Kinetic: React.FC<{
+  frame: number;
+  words: { f: number; w: string }[];
+  size: number;
+  font: string;
+  weight?: number;
+  color?: string;
+  lead?: number;
+  keys?: string[];
+  keyStyle?: React.CSSProperties;
+  style?: React.CSSProperties;
+  wordStyle?: React.CSSProperties;
+  show?: (w: string) => string;
+}> = ({ frame, words, size, font, weight = 600, color = "#111", lead = 4, keys = [], keyStyle, style, wordStyle, show = (w) => w }) => (
+  <div style={{ display: "flex", flexWrap: "wrap", columnGap: size * 0.26, rowGap: size * 0.02, ...style }}>
+    {words.map((x, i) => {
+      const isKey = keys.some((k) => x.w.toLowerCase().startsWith(k.toLowerCase()));
+      return (
+        <span key={i} style={{ display: "inline-block", fontFamily: font, fontWeight: weight, fontSize: size, lineHeight: 1.02, letterSpacing: "-0.04em", color, ...wordStyle, ...(isKey ? keyStyle : null), ...blurIn(frame, x.f - lead, SPRING.snappy, size * 0.22, 14) }}>
+          {show(x.w)}
+        </span>
+      );
+    })}
+  </div>
+);
+
+/** words of line `i` (1-based) between two word indices, for Kinetic */
+export const wordsOf = (lines: { words: { f: number; w: string }[] }[], i: number, from = 0, to?: number) => lines[i - 1].words.slice(from, to);
+
 export const blurOut = (frame: number, at: number, dur = 16, blur = 22): React.CSSProperties => {
   const k = ease.in(progress(frame, at, at + dur));
   return k <= 0 ? {} : { opacity: 1 - k, filter: `blur(${k * blur}px)`, transform: `scale(${1 - k * 0.04})` };

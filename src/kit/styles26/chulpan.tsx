@@ -293,3 +293,113 @@ export const Chulpan26: React.FC<{ frame: number }> = ({ frame }) => {
     </AbsoluteFill>
   );
 };
+
+/* ───────── exports for reels (relay look: src/kit/styles26/look.ts) ───────── */
+export const ChulpanWorld: React.FC<{ frame: number }> = () => <Bed />;
+export const ChulpanSpeech = Decode;
+export const CHULPAN = { P, INK, XRAY, BED };
+export { decode };
+/** scene transition: the scanner reveals the scene from the top down; out - a quick fade */
+export const chulpanScene = (frame: number, [a, b]: readonly [number, number]): React.CSSProperties => {
+  const i = a === 0 ? 1 : ease.inOut(progress(frame, a - 2, a + 22));
+  const o = progress(frame, b - 2, b + 10);
+  if (i <= 0 || o >= 1) return { opacity: 0 };
+  return { clipPath: i < 1 ? `inset(-2% -2% ${(1 - i) * 100}% -2%)` : undefined, opacity: 1 - o, filter: i < 1 ? `brightness(${1 + (1 - i) * 0.15})` : undefined };
+};
+
+export type XPart = { text: string; xray?: string; top?: string; big?: string; ipa?: string; at?: number };
+/** a word split into parts; xray = its inside (other letters, roots, meanings, sounds) for the loupe layer */
+export const XrayText: React.FC<{ frame: number; parts: XPart[]; left: number; top: number; size: number; from: number; xray?: boolean; center?: boolean }> = ({ frame, parts, left, top, size, from, xray, center }) => {
+  const d = frame - from;
+  const face: React.CSSProperties = xray ? { color: "transparent", WebkitTextStroke: `2.5px ${P.glow}`, textShadow: `0 0 18px ${rgba(P.vivid, 0.9)}` } : { color: INK };
+  let shift = 0;
+  return (
+    <div style={{ position: "absolute", left: center ? 0 : left, right: center ? 0 : undefined, top, display: "flex", justifyContent: center ? "center" : "flex-start", alignItems: "flex-start", fontFamily: `${GEIST}, sans-serif`, fontWeight: 800, fontSize: size, letterSpacing: "-0.045em", lineHeight: 1, ...face }}>
+      {parts.map((p, i) => {
+        const txt = xray ? p.xray ?? p.text : p.text;
+        const shown = d < 0 ? "" : decode(txt, d - shift * 2.2, 5 + i * 17, 2.2);
+        shift += p.text.length;
+        return (
+          <React.Fragment key={i}>
+            {i > 0 && <span style={{ position: "relative", width: 0 }}>{xray && <div style={{ position: "absolute", left: 2, top: -50, height: size + 230, borderLeft: `3px dashed ${P.vivid}` }} />}</span>}
+            <span style={{ position: "relative" }}>
+              {shown}
+              {xray && (p.top || p.big || p.ipa) && (
+                <div style={{ position: "absolute", left: "50%", top: size * 0.98, transform: "translateX(-50%)", textAlign: "center", whiteSpace: "nowrap", opacity: p.at === undefined ? 1 : progress(frame, p.at - 10, p.at), WebkitTextStroke: "0px", textShadow: "none" }}>
+                  {p.top && <div style={{ fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.14em", color: rgba(P.glow, 0.8) }}>{p.top}</div>}
+                  {p.big && <div style={{ fontFamily: `${GEIST}, sans-serif`, fontWeight: 600, fontSize: 54, letterSpacing: "-0.03em", lineHeight: 1.05, color: "#fff", textShadow: `0 0 14px ${rgba(P.vivid, 0.8)}` }}>{p.big}</div>}
+                  {p.ipa && <div style={{ fontFamily: `${GEIST_MONO}, monospace`, fontSize: 26, color: P.glow }}>{p.ipa}</div>}
+                </div>
+              )}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
+/** the dark x-ray world (grid + scan lines) around anything */
+export const XrayBg: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+  <AbsoluteFill style={{ background: XRAY }}>
+    <AbsoluteFill style={{ backgroundImage: `linear-gradient(${rgba(P.glow, 0.12)} 1px, transparent 1px), linear-gradient(90deg, ${rgba(P.glow, 0.12)} 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
+    <AbsoluteFill style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 5px)" }} />
+    {children}
+  </AbsoluteFill>
+);
+/** loupe over the frame: inside it `children` (an x-ray layer in frame coordinates), magnified */
+export const XLoupe: React.FC<{ frame: number; cx: number; cy: number; on: number; R?: number; zoom?: number; label?: string; children: React.ReactNode }> = ({ frame, cx, cy, on, R = 190, zoom = 1.18, label, children }) => {
+  if (on <= 0) return null;
+  return (
+    <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: Math.min(1, on), transform: `scale(${lerp(0.7, 1, Math.min(1, on))})`, transformOrigin: `${cx}px ${cy}px` }}>
+      <div style={{ position: "absolute", left: cx + R * 0.62, top: cy + R * 0.62, width: 56, height: 230, borderRadius: 28, background: `linear-gradient(90deg, ${P.main}, #137487 45%, ${P.main})`, transform: "rotate(-45deg)", transformOrigin: "28px 0px", boxShadow: "0 24px 30px -16px rgba(0,30,40,0.5)" }} />
+      <div style={{ position: "absolute", left: cx - R, top: cy - R, width: R * 2, height: R * 2, borderRadius: "50%", overflow: "hidden", boxShadow: "0 30px 60px -20px rgba(0,30,40,0.45)" }}>
+        <div style={{ position: "absolute", left: -(cx - R), top: -(cy - R), width: 1080, height: 1920, transform: `scale(${zoom})`, transformOrigin: `${cx}px ${cy}px` }}>{children}</div>
+        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "radial-gradient(60% 40% at 30% 22%, rgba(255,255,255,0.28), rgba(255,255,255,0) 70%)" }} />
+      </div>
+      <svg width={R * 2 + 40} height={R * 2 + 40} style={{ position: "absolute", left: cx - R - 20, top: cy - R - 20, overflow: "visible" }}>
+        <defs>
+          <linearGradient id={`xl-ring-${Math.round(R)}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#E9F7F9" />
+            <stop offset="0.45" stopColor={P.vivid} />
+            <stop offset="1" stopColor={P.main} />
+          </linearGradient>
+        </defs>
+        <circle cx={R + 20} cy={R + 20} r={R + 6} fill="none" stroke={`url(#xl-ring-${Math.round(R)})`} strokeWidth={16} />
+        <circle cx={R + 20} cy={R + 20} r={R - 8} fill="none" stroke={rgba(P.glow, 0.7)} strokeWidth={6} strokeDasharray="2 14" />
+      </svg>
+      <div style={{ position: "absolute", left: cx - R, top: cy - R - 58, fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.14em", color: P.main }}>{label ?? `X-RAY ×${zoom.toFixed(2)}`}</div>
+    </div>
+  );
+};
+/** a scanned evidence card: 1-bit dither of `image`, a scan bar, numbered findings */
+export const ScanCard: React.FC<{ frame: number; at: number; x: number; y: number; w: number; h: number; image: HTMLImageElement | null; title: string; tag?: string; findings?: { n: number; x: number; y: number; t: string; at: number }[]; scanDur?: number }> = ({ frame, at, x, y, w, h, image, title, tag, findings = [], scanDur = 60 }) => {
+  const k = springAt(frame, at, SPRING.smooth);
+  const scan = ease.inOut(progress(frame, at + 8, at + 8 + scanDur));
+  if (k <= 0) return null;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, opacity: Math.min(1, k), transform: `translateY(${(1 - Math.min(1, k)) * 50}px)` }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: `${GEIST_MONO}, monospace`, fontSize: 22, letterSpacing: "0.14em", color: INK, marginBottom: 12 }}>
+        <span>{title}</span>
+        <span style={{ color: P.vivid }}>{tag ?? `SCAN ${Math.round(scan * 100)}%`}</span>
+      </div>
+      <div style={{ position: "relative", width: w, height: h, background: "#fff", boxShadow: `0 0 0 1.5px ${rgba(P.main, 0.25)}, 0 30px 50px -30px ${rgba(P.main, 0.5)}`, overflow: "hidden" }}>
+        {image && (
+          <ShaderGate style={{ left: 0, top: 0, width: w, height: h }} label={`scan ${title}`}>
+            <ImageDithering speed={0} frame={0} image={image} colorBack={P.pale} colorFront={P.main} colorHighlight={P.vivid} type="8x8" size={3} colorSteps={2} originalColors={false} fit="cover" scale={1} width={w} height={h} />
+          </ShaderGate>
+        )}
+        <div style={{ position: "absolute", left: 0, right: 0, top: scan * h, bottom: 0, background: "#fff" }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: scan * h - 2, height: 4, background: P.vivid, boxShadow: `0 0 26px 8px ${rgba(P.vivid, 0.45)}`, opacity: scan < 1 ? 1 : 0 }} />
+        {findings.map((m) => {
+          const s2 = Math.min(1, springAt(frame, m.at, SPRING.snappy));
+          return (
+            <div key={m.n} style={{ position: "absolute", left: m.x, top: m.y, transform: `scale(${s2})`, transformOrigin: "0 0", display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 40, height: 40, borderRadius: "50%", background: P.vivid, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: `${GEIST}, sans-serif`, fontWeight: 600, fontSize: 22, boxShadow: "0 0 0 4px #fff" }}>{m.n}</div>
+              <div style={{ background: "#fff", padding: "6px 14px", fontFamily: `${GEIST_MONO}, monospace`, fontSize: 24, color: INK }}>{m.t}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
