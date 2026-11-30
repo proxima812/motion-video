@@ -17,5 +17,8 @@
 - A single-host tatarverse reel uses its host's preset by default (`SoloReel` with `look: true`, the host's Title / motion / elements, cover in one of her styles, one palette of her family, the next reel of that host takes another). «Основной» (default kit) stays for @const_proxima and reels without a preset. Duo / quad reels only when the reel needs them.
 - Never give a host another host's style, palette or cover styles. A new element goes into its host's preset file (and her `Showcase`).
 
+## Fonts
+- Google Fonts are local: every `@remotion/google-fonts/<Family>` import is aliased (remotion.config.ts, scripts/stills.mjs) to `src/fonts/google/<Family>.ts`, which reads `public/fonts/google` (fallback: fonts.gstatic.com). After adding a new family import, or on a fresh machine (public/ is not in git), run `bun scripts/fonts-local.mjs` and commit the regenerated stand-ins.
+
 ## Package manager
 - Always use `bun` / `bunx` (e.g. `bunx remotion still ...`). Never `npx`, `npm` or `pnpm`.
