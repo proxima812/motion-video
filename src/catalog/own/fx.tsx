@@ -2,8 +2,9 @@ import React from "react";
 import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
 import { SPRING, ease, lerp, progress, springAt } from "../../stage/motion";
 import { INK, INTER, WHITE } from "../../kit/design";
+import { LINE } from "./ui";
 
-// Layout wrappers, transitions and pointer in the design system (surfaces = SURFACE, INK by default, no extra shadows).
+// Layout wrappers, transitions and pointer in the reui look (./ui.ts): thin lines, #E5E5E5 neutrals, INK by default, no heavy shadows.
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -75,7 +76,7 @@ export const DotGrid: React.FC<{ frame: number; at: number; lit: (i: number) => 
   cols = 27,
   size = 26,
   on = INK,
-  off = "rgba(37, 27, 58, 0.08)",
+  off = LINE,
 }) => (
   <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${size}px)`, gap: size * 0.22 }}>
     {Array.from({ length: count }, (_, i) => {
@@ -106,9 +107,9 @@ export const Pointer: React.FC<{ frame: number; keys: CursorKey[]; clicks?: numb
   return (
     <div style={{ position: "absolute", left: x, top: y, opacity: Math.min(1, vis), pointerEvents: "none" }}>
       {ripple > 0 && (
-        <div style={{ position: "absolute", left: -50 * (0.4 + ripple), top: -50 * (0.4 + ripple), width: 100 * (0.4 + ripple), height: 100 * (0.4 + ripple), borderRadius: "50%", border: "4px solid rgba(37, 27, 58, 0.3)", opacity: 1 - ripple }} />
+        <div style={{ position: "absolute", left: -50 * (0.4 + ripple), top: -50 * (0.4 + ripple), width: 100 * (0.4 + ripple), height: 100 * (0.4 + ripple), borderRadius: "50%", border: "2px solid rgba(37, 27, 58, 0.3)", opacity: 1 - ripple }} />
       )}
-      <svg width={72} height={72} viewBox="0 0 24 24" style={{ transform: `translate(-8px, -5px) scale(${1 - 0.16 * press})`, transformOrigin: "6px 4px", filter: "drop-shadow(-1px -4px 18px rgba(144, 142, 142, 0.35))" }}>
+      <svg width={72} height={72} viewBox="0 0 24 24" style={{ transform: `translate(-8px, -5px) scale(${1 - 0.16 * press})`, transformOrigin: "6px 4px", filter: "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18))" }}>
         <path d="M5.5 3.2v16.1c0 .5.6.7.9.4l3.9-4 2.6 5.8c.2.4.6.5 1 .4l1.8-.8c.4-.2.5-.6.4-1l-2.6-5.7h5.6c.5 0 .7-.6.4-.9L6.4 2.8c-.3-.3-.9-.1-.9.4z" fill={INK} stroke={WHITE} strokeWidth={1.3} strokeLinejoin="round" />
       </svg>
     </div>

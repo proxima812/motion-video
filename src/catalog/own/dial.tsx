@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { INK, INTER } from "../../kit/design";
+import { INK, INTER, WHITE } from "../../kit/design";
+import { HAIRLINE, LINE, MUTED_FG } from "./ui";
 import { SPRING, springAt, type SpringConfig } from "../../stage/motion";
 
 // Real motion blur (posts.design: motion.dev "real rotational motion blur on HTML elements", Nov 2026), light mode.
@@ -78,7 +79,7 @@ export const RotaryDial: React.FC<{
         const lr = R - 92;
         const card = !plain && CARDINAL[vv] !== undefined;
         labels.push(
-          <text key={v} x={cx + lr * Math.sin(a)} y={cy - lr * Math.cos(a)} transform={`rotate(${(a * 180) / Math.PI} ${cx + lr * Math.sin(a)} ${cy - lr * Math.cos(a)})`} textAnchor="middle" dominantBaseline="middle" fontFamily={`${INTER}, sans-serif`} fontWeight={card ? 700 : 500} fontSize={card ? 50 : 32} fill={!plain && vv === 0 ? accent : card ? INK : "rgba(37, 27, 58, 0.55)"}>
+          <text key={v} x={cx + lr * Math.sin(a)} y={cy - lr * Math.cos(a)} transform={`rotate(${(a * 180) / Math.PI} ${cx + lr * Math.sin(a)} ${cy - lr * Math.cos(a)})`} textAnchor="middle" dominantBaseline="middle" fontFamily={`${INTER}, sans-serif`} fontWeight={card ? 700 : 500} fontSize={card ? 50 : 32} fill={!plain && vv === 0 ? accent : card ? INK : MUTED_FG}>
             {lab(vv, v)}
           </text>,
         );
@@ -86,34 +87,28 @@ export const RotaryDial: React.FC<{
     }
     return (
       <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
-        <path d={ticks.join("")} stroke="rgba(37, 27, 58, 0.6)" strokeWidth={3} strokeLinecap="round" />
+        <path d={ticks.join("")} stroke="rgba(37, 27, 58, 0.5)" strokeWidth={HAIRLINE} strokeLinecap="round" />
         {labels}
       </svg>
     );
   };
   return (
     <AbsoluteFill>
-      {/* static: the dial body (a turning disc looks the same at every angle) */}
+      {/* static: the dial body (a turning disc looks the same at every angle): flat white, thin #E5E5E5 rings (reui look) */}
       <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
-        <defs>
-          <radialGradient id="dial-body" cx="50%" cy="50%" r="50%">
-            <stop offset="0.82" stopColor="#F1EFF6" />
-            <stop offset="1" stopColor="#FFFFFF" />
-          </radialGradient>
-        </defs>
-        <circle cx={cx} cy={cy} r={R + 40} fill="url(#dial-body)" stroke="rgba(37, 27, 58, 0.08)" strokeWidth={2} />
-        <circle cx={cx} cy={cy} r={R} fill="none" stroke="rgba(37, 27, 58, 0.12)" strokeWidth={2} />
-        <circle cx={cx} cy={cy} r={R - 150} fill="none" stroke="rgba(37, 27, 58, 0.08)" strokeWidth={2} />
+        <circle cx={cx} cy={cy} r={R + 40} fill={WHITE} stroke={LINE} strokeWidth={HAIRLINE} />
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke={LINE} strokeWidth={HAIRLINE} />
+        <circle cx={cx} cy={cy} r={R - 150} fill="none" stroke={LINE} strokeWidth={HAIRLINE} />
       </svg>
       <Smear frame={frame} samples={samples} shutter={0.9} render={ring} />
       {/* fixed needle */}
-      <div style={{ position: "absolute", left: cx - 3, top: top - 70, width: 6, height: 150, borderRadius: 3, background: accent }} />
+      <div style={{ position: "absolute", left: cx - 2, top: top - 70, width: 4, height: 150, borderRadius: 2, background: accent }} />
       {/* readout */}
       <div style={{ position: "absolute", left: 0, right: 0, top: top - 560, display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}>
         <div style={{ fontFamily: `${INTER}, sans-serif`, fontWeight: 400, fontSize: 230, letterSpacing: "-0.05em", lineHeight: 1, color: INK, fontVariantNumeric: "tabular-nums" }}>
           {readout ? readout(h) : `${String(norm(h)).padStart(3, "0")}°`}
         </div>
-        <div style={{ fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 30, letterSpacing: "0.22em", lineHeight: 1, color: "rgba(37, 27, 58, 0.5)", textTransform: "uppercase" }}>
+        <div style={{ fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 30, letterSpacing: "0.22em", lineHeight: 1, color: MUTED_FG, textTransform: "uppercase" }}>
           {readout ? label : `${compassPoint(h)} · ${label}`}
         </div>
       </div>

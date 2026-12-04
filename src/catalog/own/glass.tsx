@@ -22,7 +22,7 @@ const label: React.CSSProperties = { display: "inline-flex", alignItems: "center
 
 /** White text (+ optional lucide icon) on a colored glass pill; scale it up with a wrapper transform (native height 56 px). */
 export const GlassPlate: React.FC<{ bg: string; children: React.ReactNode; circle?: boolean; glass?: Record<string, number> }> = ({ bg, children, circle, glass }) => (
-  <div style={{ display: "inline-flex", borderRadius: 9999, background: bg, boxShadow: "0 18px 40px -18px rgba(40,20,80,0.45)" }}>
+  <div style={{ display: "inline-flex", borderRadius: 9999, background: bg, boxShadow: "0 6px 14px -8px rgba(0, 0, 0, 0.25)" }}>
     <TactileButton {...GLASS_PLATE} {...glass} shape={circle ? "circle" : "pill"}>
       <span style={label}>{children}</span>
     </TactileButton>

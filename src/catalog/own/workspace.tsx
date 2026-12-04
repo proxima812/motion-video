@@ -1,12 +1,13 @@
 import React from "react";
 import { ArrowUp, Mic, Plus, type LucideIcon } from "lucide-react";
 import { AbsoluteFill } from "remotion";
-import { INK, INTER, PARAGRAPH, SHADOW, SURFACE, WHITE } from "../../kit/design";
+import { INK, INTER, PARAGRAPH, WHITE } from "../../kit/design";
 import { SPRING, lerp, springAt } from "../../stage/motion";
+import { BORDER, CARD, HAIRLINE, LINE, MUTED, MUTED_FG, RADIUS, SHADOW_XS, STROKE } from "./ui";
 
 // Workspace graphics (posts.design: Ramp Glass and Grok Bot full videos, Nov 2026), light mode, 1080x1920:
 // WordWall = rows of huge words with icons sliding past; CursorCards = file cards with multiplayer cursors and name tags;
-// PromptBar = a big message field that types, scrolls long text and sends.
+// PromptBar = a big message field that types, scrolls long text and sends. Surfaces in the reui look (./ui.ts).
 
 /* ───────────────────────── WordWall ───────────────────────── */
 
@@ -56,7 +57,7 @@ export const WordWall: React.FC<{ frame: number; at?: number; words: WallWord[];
 export type CursorCard = { title: string; sub?: string; icon?: LucideIcon; tint?: string; who: string; color: string; x: number; y: number };
 
 const Arrow: React.FC<{ color?: string }> = ({ color = INK }) => (
-  <svg width={54} height={64} viewBox="0 0 22 26" style={{ display: "block", filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.25))" }}>
+  <svg width={54} height={64} viewBox="0 0 22 26" style={{ display: "block", filter: "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18))" }}>
     <path d="M1.5 1.5 L1.5 20.5 L6.6 15.8 L10.2 24 L13.6 22.5 L10 14.5 L17 14.2 Z" fill={color} stroke={WHITE} strokeWidth={1.6} strokeLinejoin="round" />
   </svg>
 );
@@ -90,21 +91,21 @@ export const CursorCards: React.FC<{ frame: number; at?: number; cards: CursorCa
         const Icon = c.icon;
         return (
           <div key={i} style={{ position: "absolute", left: c.x, top: c.y, transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px)` }}>
-            <div style={{ ...SURFACE, borderRadius: 26, padding: 28, display: "flex", alignItems: "center", gap: 22, border: "0.5px solid rgba(0,0,0,0.06)", transform: `scale(${Math.max(0, pop) * lerp(1, 1.04, Math.min(1, grab) * (1 - Math.min(1, grab)) * 4)}) rotate(${(i % 2 ? 1 : -1) * 2}deg)`, filter: pop < 0.95 ? `blur(${(1 - Math.min(1, pop)) * 8}px)` : undefined }}>
+            <div style={{ ...CARD, padding: 28, display: "flex", alignItems: "center", gap: 22, transform: `scale(${Math.max(0, pop) * lerp(1, 1.04, Math.min(1, grab) * (1 - Math.min(1, grab)) * 4)}) rotate(${(i % 2 ? 1 : -1) * 2}deg)`, filter: pop < 0.95 ? `blur(${(1 - Math.min(1, pop)) * 8}px)` : undefined }}>
               {Icon && (
-                <div style={{ width: 84, height: 84, borderRadius: 20, background: c.tint ?? "#F1EEF8", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Icon size={46} strokeWidth={2} color={INK} />
+                <div style={{ width: 84, height: 84, borderRadius: RADIUS.md, background: c.tint ?? MUTED, border: BORDER, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon size={46} strokeWidth={STROKE} color={INK} />
                 </div>
               )}
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <span style={{ fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 42, lineHeight: 1, letterSpacing: "-0.02em", color: INK, whiteSpace: "nowrap" }}>{c.title}</span>
-                {c.sub && <span style={{ ...PARAGRAPH, fontSize: 30, lineHeight: 1, color: "rgba(37, 27, 58, 0.5)", whiteSpace: "nowrap" }}>{c.sub}</span>}
+                {c.sub && <span style={{ ...PARAGRAPH, fontSize: 30, lineHeight: 1, color: MUTED_FG, whiteSpace: "nowrap" }}>{c.sub}</span>}
               </div>
             </div>
             {/* cursor + name tag, hanging off the bottom of the card */}
             <div style={{ position: "absolute", left: "50%", top: "78%", transform: `translate(${cx}px, ${cyy}px)`, opacity: come > 0.02 ? 1 : 0 }}>
               <Arrow />
-              <div style={{ marginTop: -6, marginLeft: 30, padding: "12px 18px", borderRadius: 14, background: c.color, color: WHITE, fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 32, lineHeight: 1, whiteSpace: "nowrap", boxShadow: SHADOW }}>{c.who}</div>
+              <div style={{ marginTop: -6, marginLeft: 30, padding: "12px 18px", borderRadius: RADIUS.md, background: c.color, color: WHITE, fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 32, lineHeight: 1, whiteSpace: "nowrap", boxShadow: SHADOW_XS }}>{c.who}</div>
             </div>
           </div>
         );
@@ -141,20 +142,20 @@ export const PromptBar: React.FC<{ frame: number; at?: number; text: string; sen
   const caret = !sent && (n < chars.length || Math.floor(frame / 16) % 2 === 0);
   const H = 176;
   return (
-    <div style={{ position: "absolute", left: 50, right: 50, top: y - H / 2, height: H, borderRadius: H / 2, background: WHITE, boxShadow: `${SHADOW}, 0 20px 60px rgba(37, 27, 58, 0.08)`, border: "1px solid rgba(37, 27, 58, 0.06)", display: "flex", alignItems: "center", gap: 0, padding: "0 26px", boxSizing: "border-box", transform: `scale(${lerp(0.9, 1, Math.min(1, pop))})`, opacity: Math.min(1, pop * 1.5) }}>
-      <div style={{ width: 120, height: 120, borderRadius: 60, background: "#F2F1F5", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-        <Plus size={58} strokeWidth={1.8} color={INK} />
+    <div style={{ position: "absolute", left: 50, right: 50, top: y - H / 2, height: H, borderRadius: H / 2, background: WHITE, boxShadow: SHADOW_XS, border: BORDER, display: "flex", alignItems: "center", gap: 0, padding: "0 26px", boxSizing: "border-box", transform: `scale(${lerp(0.9, 1, Math.min(1, pop))})`, opacity: Math.min(1, pop * 1.5) }}>
+      <div style={{ width: 120, height: 120, borderRadius: 60, background: MUTED, border: BORDER, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Plus size={58} strokeWidth={STROKE} color={INK} />
       </div>
       {/* text window: left-aligned while short, overflows to the left when long */}
       <div style={{ flex: 1, minWidth: 0, height: "100%", overflow: "hidden", display: "flex", justifyContent: "flex-end", alignItems: "center", maskImage: "linear-gradient(90deg, transparent 0, #000 30px)", WebkitMaskImage: "linear-gradient(90deg, transparent 0, #000 30px)" }}>
         <div style={{ minWidth: "100%", flexShrink: 0, boxSizing: "border-box", paddingLeft: 34, display: "flex", alignItems: "center", whiteSpace: "pre", fontFamily: `${INTER}, sans-serif`, fontWeight: 400, fontSize: size, letterSpacing: "-0.03em", lineHeight: 1, color: INK, transform: `translateY(${-lift * 140}px)`, opacity: sent ? 1 - lift : 1 }}>
-          {has || sent ? <span>{shown}</span> : <span style={{ color: "rgba(37, 27, 58, 0.4)" }}>{placeholder}</span>}
-          <span style={{ display: "inline-block", width: 4, height: size * 1.05, marginLeft: 6, background: INK, opacity: caret && has ? 1 : 0 }} />
+          {has || sent ? <span>{shown}</span> : <span style={{ color: MUTED_FG }}>{placeholder}</span>}
+          <span style={{ display: "inline-block", width: 3, height: size * 1.05, marginLeft: 6, background: INK, opacity: caret && has ? 1 : 0 }} />
         </div>
       </div>
-      <Mic size={52} strokeWidth={1.8} color="rgba(37, 27, 58, 0.55)" style={{ flexShrink: 0, margin: "0 30px 0 20px" }} />
-      <div style={{ width: 120, height: 120, borderRadius: 60, flexShrink: 0, background: has && !(sent && lift > 0.6) ? INK : "#D9D7DF", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${1 - Math.sin(Math.min(1, press) * Math.PI) * 0.14})` }}>
-        <ArrowUp size={60} strokeWidth={2.4} color={WHITE} />
+      <Mic size={52} strokeWidth={STROKE} color={MUTED_FG} style={{ flexShrink: 0, margin: "0 30px 0 20px" }} />
+      <div style={{ width: 120, height: 120, borderRadius: 60, flexShrink: 0, background: has && !(sent && lift > 0.6) ? INK : LINE, display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${1 - Math.sin(Math.min(1, press) * Math.PI) * 0.14})` }}>
+        <ArrowUp size={60} strokeWidth={2} color={WHITE} />
       </div>
     </div>
   );

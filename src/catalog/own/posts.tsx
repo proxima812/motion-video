@@ -1,12 +1,14 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate } from "remotion";
-import { INK, INTER, PARAGRAPH, SHADOW, WHITE } from "../../kit/design";
+import { INK, INTER, PARAGRAPH, WHITE } from "../../kit/design";
+import { BORDER, HAIRLINE, MUTED_FG, RADIUS, SHADOW_XS } from "./ui";
 import { SPRING, ease, lerp, progress, springAt } from "../../stage/motion";
 
 // Ad-style graphics for reels (posts.design references, Nov 2026), light mode, 1080x1920:
 // GlassTitle (giant word under frosted tinted glass), OrbitRing (avatars / objects on a tilted ring with depth of field),
 // DealSheet (product card: photo carousel + bottom sheet with a discount price), OldFilm (1910s film-reel overlay).
 // Every component takes `frame` and `at` (start frame); motion is seek-safe (springs sampled by frame).
+// UI parts (sheet, badge, button, rims) follow the reui look (./ui.ts): thin borders, flat fills, shadow-xs.
 
 const W = 1080;
 const H = 1920;
@@ -52,7 +54,7 @@ const Pane: React.FC<{ p: GlassPane; t: number; drift: number; blur: number; see
         background: `linear-gradient(150deg, ${p.tint}F2 0%, ${p.tint}99 45%, rgba(255,255,255,0.35) 100%)`,
         backdropFilter: `blur(${blur}px) saturate(1.4)`,
         WebkitBackdropFilter: `blur(${blur}px) saturate(1.4)`,
-        border: `2.5px solid ${p.rim}AA`,
+        border: `${HAIRLINE}px solid ${p.rim}AA`,
         boxShadow: `inset 0 2px 0 rgba(255,255,255,0.7), inset 0 0 80px rgba(255,255,255,0.35)`,
         overflow: "hidden",
         opacity: Math.min(1, t * 1.4),
@@ -157,7 +159,7 @@ export const OrbitRing: React.FC<{
     const lean = kind === "object" ? Math.cos(p.th) * 14 : 0;
     const body =
       kind === "avatar" ? (
-        <div style={{ width: s, height: s, borderRadius: "50%", overflow: "hidden", border: `${s * 0.035}px solid rgba(255,255,255,0.92)`, boxShadow: "0 0 34px 6px rgba(255,255,255,0.45), 0 16px 40px rgba(20,20,60,0.25)", background: p.it.bg ?? "#E8EAFB", display: "flex", alignItems: "center", justifyContent: "center", fontSize: s * 0.55 }}>
+        <div style={{ width: s, height: s, borderRadius: "50%", overflow: "hidden", border: `${Math.max(HAIRLINE, s * 0.02)}px solid rgba(255,255,255,0.92)`, boxShadow: "0 0 24px 2px rgba(255,255,255,0.35), 0 6px 16px rgba(20,20,60,0.12)", background: p.it.bg ?? "#E8EAFB", display: "flex", alignItems: "center", justifyContent: "center", fontSize: s * 0.55 }}>
           {p.it.src ? <Img src={p.it.src} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.it.node ?? p.it.emoji)}
         </div>
       ) : (
@@ -243,27 +245,27 @@ export const DealSheet: React.FC<{
         })}
       </div>
       {/* sheet */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: sheetTop, bottom: 0, background: WHITE, borderRadius: "80px 80px 0 0", boxShadow: SHADOW, transform: `translateY(${(1 - sheet) * (H - sheetTop)}px)`, padding: "110px 90px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 44 }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: sheetTop, bottom: 0, background: WHITE, borderRadius: `${RADIUS.card * 2}px ${RADIUS.card * 2}px 0 0`, borderTop: BORDER, boxShadow: SHADOW_XS, transform: `translateY(${(1 - sheet) * (H - sheetTop)}px)`, padding: "110px 90px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 44 }}>
         <div style={{ fontFamily: `${INTER}, sans-serif`, fontWeight: 400, fontSize: 92, letterSpacing: "-0.035em", lineHeight: 1.04, color: INK, opacity: interpolate(f, [22, 40], [0, 1], clamp), transform: `translateY(${interpolate(f, [22, 50], [30, 0], { ...clamp, easing: ease.out })}px)` }}>{title}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 28, fontFamily: `${INTER}, sans-serif`, fontSize: 58, letterSpacing: "-0.02em", lineHeight: 1, opacity: interpolate(f, [36, 52], [0, 1], clamp), fontVariantNumeric: "tabular-nums" }}>
           <span style={{ color: INK, fontWeight: 500 }}>{money(shown, cur)}</span>
           {was && (
-            <span style={{ color: "rgba(37, 27, 58, 0.45)", position: "relative" }}>
+            <span style={{ color: MUTED_FG, position: "relative" }}>
               {wasLabel}{" "}
               <span style={{ position: "relative" }}>
                 {money(was, cur)}
-                <span style={{ position: "absolute", left: -4, top: "52%", height: 5, borderRadius: 3, width: `calc(${strike * 100}% + 8px)`, background: "rgba(37, 27, 58, 0.55)" }} />
+                <span style={{ position: "absolute", left: -4, top: "52%", height: 3, borderRadius: 2, width: `calc(${strike * 100}% + 8px)`, background: MUTED_FG }} />
               </span>
             </span>
           )}
         </div>
         {was && (
-          <div style={{ alignSelf: "flex-start", fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 44, lineHeight: 1, padding: "20px 26px", borderRadius: 24, background: accent, color: WHITE, transform: `scale(${Math.max(0, badge)}) rotate(${(1 - Math.min(badge, 1)) * -12}deg)`, transformOrigin: "left center" }}>
+          <div style={{ alignSelf: "flex-start", fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 44, lineHeight: 1, padding: "20px 26px", borderRadius: RADIUS.full, background: accent, border: `${HAIRLINE}px solid ${accent}`, color: WHITE, transform: `scale(${Math.max(0, badge)}) rotate(${(1 - Math.min(badge, 1)) * -12}deg)`, transformOrigin: "left center" }}>
             {offLabel} {off}%
           </div>
         )}
         {cta && (
-          <div style={{ marginTop: "auto", height: 150, borderRadius: 75, background: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 52, letterSpacing: "-0.02em", opacity: Math.min(1, btn * 1.3), transform: `translateY(${(1 - btn) * 60}px)` }}>
+          <div style={{ marginTop: "auto", height: 150, borderRadius: RADIUS.card, background: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: `${INTER}, sans-serif`, fontWeight: 500, fontSize: 52, letterSpacing: "-0.02em", opacity: Math.min(1, btn * 1.3), transform: `translateY(${(1 - btn) * 60}px)` }}>
             {cta}
           </div>
         )}
@@ -274,7 +276,7 @@ export const DealSheet: React.FC<{
 
 /** Big emoji "product photo" for DealSheet slides when there is no real photo */
 export const EmojiShot: React.FC<{ emoji: string; size?: number }> = ({ emoji, size = 520 }) => (
-  <div style={{ fontSize: size, lineHeight: 1, filter: "drop-shadow(0 40px 40px rgba(30, 40, 60, 0.25))" }}>{emoji}</div>
+  <div style={{ fontSize: size, lineHeight: 1, filter: "drop-shadow(0 20px 24px rgba(30, 40, 60, 0.16))" }}>{emoji}</div>
 );
 
 /* ───────────────────────── OldFilm ───────────────────────── */

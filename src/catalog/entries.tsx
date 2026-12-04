@@ -448,7 +448,7 @@ export const ENTRIES: Entry[] = [
   {
     id: "card",
     group: "own",
-    use: "Базовая карточка дизайн-системы (белая, радиус 24, наша тень, отступ 40).",
+    use: "Базовая карточка в стиле reui (белая, тонкая рамка #E5E5E5, радиус 32, shadow-xs, отступ 40).",
     source: "kit/reel → catalog/own/surfaces",
     render: () => (
       <Mid>

@@ -108,7 +108,7 @@ export const Strike: React.FC<{ frame: number; at: number; color?: string; child
       <Mark frame={frame} at={at} color={color}>
         {children}
       </Mark>
-      <X size="0.75em" strokeWidth={3.2} color={color} style={{ flex: "none", opacity: Math.min(1, x * 1.5), transform: `scale(${x}) rotate(${(1 - Math.min(x, 1)) * -90}deg)` }} />
+      <X size="0.75em" strokeWidth={2} color={color} style={{ flex: "none", opacity: Math.min(1, x * 1.5), transform: `scale(${x}) rotate(${(1 - Math.min(x, 1)) * -90}deg)` }} />
     </span>
   );
 };
