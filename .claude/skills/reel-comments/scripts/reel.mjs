@@ -41,6 +41,23 @@ async function closePanel() {
 }
 
 try {
+  if (cmd == 'go') {
+    // node reel.mjs go '<state>' '<json options>' : Jev picks, posts the winner, then next + cap (one call per reel)
+    const opts = JSON.parse(c);
+    const r = await jev(`${DIR}/strip.png`, {best: {type: 'choice', instructions: `Frames of an Instagram reel. Context: ${a}. Which comment would get the most likes under this reel: funniest, short, on point?`, criteria: opts}});
+    console.log('jev pick', r.best.choice, JSON.stringify(r.best.probabilities));
+    b.disconnect();
+    const run = (...x) => { try { return execFileSync('node', [new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1'), ...x], {encoding: 'utf8'}).trim(); } catch (e) { console.log((e.stdout || '').trim()); process.exit(e.status || 1); } };
+    console.log(run('post', opts[r.best.choice]));
+    console.log(run('next'));
+    console.log(run('cap'));
+    process.exit(0);
+  }
+  if (cmd == 'skip') {
+    b.disconnect();
+    const run = (...x) => execFileSync('node', [new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1'), ...x], {encoding: 'utf8'}).trim();
+    console.log(run('next')); console.log(run('cap')); process.exit(0);
+  }
   if (cmd == 'cap') {
     await closePanel();
     const v = await curVideo();
@@ -55,13 +72,15 @@ try {
       await sleep(400);
       const f = `${DIR}/f${i}.png`; await v.screenshot({path: f}); frames.push(f);
     }
-    await v.evaluate(v => v.play().catch(() => {}));
+    await v.evaluate(v => { v.loop = true; v.pause(); }); // paused: Instagram auto-advances when a reel ends
     execFileSync('python', ['-c', `import sys
 from PIL import Image
 ims=[Image.open(f) for f in sys.argv[2:]]
-w=256; ims=[im.resize((w,int(im.height*w/im.width))) for im in ims]
-o=Image.new('RGB',(w*len(ims),max(i.height for i in ims)),'white')
-for n,im in enumerate(ims): o.paste(im,(w*n,0))
+wide=ims[0].width>ims[0].height
+w=512 if wide else 256; ims=[im.resize((w,int(im.height*w/im.width))) for im in ims]
+h=max(i.height for i in ims)
+o=Image.new('RGB',(w*2,max(h*2,400)) if wide else (w*4,max(h,400)),'white')
+for n,im in enumerate(ims): o.paste(im,((n%2)*w,(n//2)*h) if wide else (w*n,0))
 o.save(sys.argv[1])`, `${DIR}/strip.png`, ...frames]);
     const box = await section(v);
     const meta = await p.evaluate(box => {
@@ -77,6 +96,7 @@ o.save(sys.argv[1])`, `${DIR}/strip.png`, ...frames]);
       funny: {type: 'score', instructions: 'How funny or absurd is this reel?', criteria: ['not funny', 'slightly', 'funny', 'very funny']},
       sensitive: {type: 'noul', instructions: 'Does this reel show tragedy, injury, grief, illness, a child in distress or other content where a joking comment would be inappropriate?'},
     });
+    fs.writeFileSync(`${DIR}/current.txt`, id());
     const done = logged().some(x => x.id == id());
     console.log(JSON.stringify({id: id(), url: p.url(), dur: +dur.toFixed(1), ...meta, already_commented: done,
       kind: q.kind.choice, kind_p: +q.kind.confidence.toFixed(2), funny: +q.funny.score.toFixed(2), sensitive: +q.sensitive.noul.toFixed(2), strip: `${DIR}/strip.png`}));
@@ -88,6 +108,8 @@ o.save(sys.argv[1])`, `${DIR}/strip.png`, ...frames]);
   else if (cmd == 'post') {
     const text = a.trim().replace(/[.。]+$/, '');
     if (logged().some(x => x.id == id())) { console.log('already commented', id()); process.exit(2); }
+    const want = fs.existsSync(`${DIR}/current.txt`) ? fs.readFileSync(`${DIR}/current.txt`, 'utf8').trim() : null;
+    if (want && id() != want) { console.log(JSON.stringify({ok: false, err: `feed moved: analysed ${want}, now on ${id()} - run cap again`})); process.exit(4); }
     const v = await curVideo(); const box = await section(v);
     if (!await panelOpen() && !await clickLabel('Комментировать', box)) { console.log('no comment button'); process.exit(2); }
     for (let i = 0; i < 20 && !await panelOpen(); i++) await sleep(300);
@@ -125,6 +147,13 @@ o.save(sys.argv[1])`, `${DIR}/strip.png`, ...frames]);
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll('svg')].map(s => [s, s.getBoundingClientRect()]).filter(([s, q]) => q.width && q.left > innerWidth - 200 && q.top > innerHeight * 0.35 && q.top < innerHeight * 0.6).sort((x, y) => y[1].top - x[1].top)[0]; return s && [s[1].x + s[1].width / 2, s[1].y + s[1].height / 2]; });
     if (r) await p.mouse.click(r[0], r[1]); else await p.evaluate(h => scrollBy(0, h), box.bottom - box.top + 16);
     for (let i = 0; i < 20 && id() == before; i++) await sleep(300);
+    for (const alt of ['key', 'scroll', 'key'])
+      if (id() == before) {
+        await closePanel(); await p.mouse.click(400, 400);
+        if (alt == 'key') await p.keyboard.press('ArrowDown');
+        else await p.evaluate(h => { const v = [...document.querySelectorAll('video')].map(v => [v, Math.abs(v.getBoundingClientRect().top)]).sort((x, y) => x[1] - y[1]); const i = v.findIndex(x => true); const nx = [...document.querySelectorAll('video')].find(x => x.getBoundingClientRect().top > 200); nx ? nx.scrollIntoView({block: 'center'}) : scrollBy(0, h); }, box.bottom - box.top + 16);
+        for (let i = 0; i < 15 && id() == before; i++) await sleep(300);
+      }
     await sleep(1200);
     console.log(id() == before ? 'still on ' + before : 'next ' + id());
   }
